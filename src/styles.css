@@ -257,3 +257,36 @@ aside {
   pointer-events: auto;
   cursor: pointer;
 }
+
+/* --------------------- RTL / Arabic ------------------------------- */
+html[lang='ar'] body {
+  font-family: 'Cairo', system-ui, sans-serif;
+}
+
+/* Directional icons (chevrons, send...) point the other way in RTL */
+[dir='rtl'] .flip-rtl {
+  display: inline-block;
+  transform: scaleX(-1);
+}
+
+[dir='rtl'] .input-label-required {
+  padding-left: 0;
+  padding-right: 10px;
+}
+
+[dir='rtl'] .input-label-required::before {
+  left: auto;
+  right: 0;
+}
+
+[dir='rtl'] .action-buttons-group {
+  transform: translateX(-15px);
+}
+
+.hover-white:hover {
+  color: #fff !important;
+}
+
+body.modal-open {
+  overflow: hidden;
+}

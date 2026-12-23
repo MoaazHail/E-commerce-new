@@ -7,12 +7,10 @@ import { Router } from '@angular/router';
 export class CallbackService {
   private _router = inject(Router);
 
+  /** Navigates to e.g. 'auth/login' and remembers the current page to come back after login. */
   navigate(navigate: string) {
-    const callback = this._router.url;
-    this._router.navigate([navigate], {
-      queryParams: {
-        callback: `/${callback}`,
-      },
+    this._router.navigate([`/${navigate.replace(/^\//, '')}`], {
+      queryParams: { callback: this._router.url },
     });
   }
 }

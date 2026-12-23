@@ -1,0 +1,54 @@
+<h2 class="h5 fw-bold mb-1">{{ 'profile.info.title' | t }}</h2>
+<p class="text-secondary small mb-4">{{ 'profile.info.subtitle' | t }}</p>
+
+<form [formGroup]="form" (ngSubmit)="save()" novalidate>
+  <div class="row g-3">
+    <div class="col-md-4">
+      <label class="form-label small fw-semibold input-label-required" for="pi-first">{{ 'auth.register.firstName' | t }}</label>
+      <input id="pi-first" class="form-control" formControlName="firstName" [class.is-invalid]="hasError('firstName')" />
+      <div class="invalid-feedback">{{ 'common.required' | t }}</div>
+    </div>
+    <div class="col-md-4">
+      <label class="form-label small fw-semibold" for="pi-maiden">{{ 'auth.register.maidenName' | t }}</label>
+      <input id="pi-maiden" class="form-control" formControlName="maidenName" />
+    </div>
+    <div class="col-md-4">
+      <label class="form-label small fw-semibold" for="pi-last">{{ 'auth.register.lastName' | t }}</label>
+      <input id="pi-last" class="form-control" formControlName="lastName" />
+    </div>
+
+    <div class="col-md-6">
+      <label class="form-label small fw-semibold input-label-required" for="pi-age">{{ 'auth.register.age' | t }}</label>
+      <input
+        id="pi-age"
+        type="number"
+        min="1"
+        max="120"
+        class="form-control"
+        formControlName="age"
+        [class.is-invalid]="hasError('age') || hasError('age', 'min') || hasError('age', 'max')"
+      />
+      <div class="invalid-feedback">{{ 'profile.info.ageInvalid' | t }}</div>
+    </div>
+    <div class="col-md-6">
+      <label class="form-label small fw-semibold input-label-required" for="pi-gender">{{ 'auth.register.gender' | t }}</label>
+      <select id="pi-gender" class="form-select" formControlName="gender" [class.is-invalid]="hasError('gender')">
+        <option value="" disabled>{{ 'auth.register.selectGender' | t }}</option>
+        <option value="Male">{{ 'auth.register.male' | t }}</option>
+        <option value="Female">{{ 'auth.register.female' | t }}</option>
+      </select>
+      <div class="invalid-feedback">{{ 'auth.register.genderRequired' | t }}</div>
+    </div>
+  </div>
+
+  <div class="d-flex justify-content-end mt-4">
+    <button type="submit" class="btn btn-success d-flex align-items-center gap-2" [disabled]="saving() || form.pristine">
+      @if (saving()) {
+        <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+      } @else {
+        <lucide-icon name="save" size="18" />
+      }
+      {{ 'common.saveChanges' | t }}
+    </button>
+  </div>
+</form>

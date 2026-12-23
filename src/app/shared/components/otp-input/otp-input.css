@@ -1,0 +1,18 @@
+.otp-box {
+  width: 48px;
+  height: 56px;
+  font-size: 1.5rem;
+  padding: 0;
+}
+
+.otp-box:focus {
+  border-color: #198754;
+  box-shadow: 0 0 0 0.2rem rgba(25, 135, 84, 0.2);
+}
+
+@media (max-width: 400px) {
+  .otp-box {
+    width: 40px;
+    height: 48px;
+  }
+}

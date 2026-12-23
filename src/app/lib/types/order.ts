@@ -7,15 +7,18 @@ export interface MyOrder {
       maidenName: string;
       lastName: string;
     };
-    email: 'moaaz@example.com';
+    email: string;
   };
   cartItems: Item[];
   createdAt: string;
   isDelivered: boolean;
   isPaid: boolean;
   shippingAddress?: ShippingAddress;
-  paymentMethodType: 'cash' | 'card';
-  totalOrderPrice: 6.48;
+  paymentMethodType: 'cash' | 'visa';
+  shippingPrice?: number;
+  /** Currency the order was placed in */
+  currency?: string;
+  totalOrderPrice: number;
   updatedAt: string;
 }
 export interface ShippingAddress {
@@ -30,7 +33,7 @@ export interface Item {
     name: string;
     image: string;
     price: number;
-  };
+  } | null; // null when the product was deleted
   quantity: number;
   price: number;
   _id: string;

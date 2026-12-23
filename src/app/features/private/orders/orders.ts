@@ -1,8 +1,20 @@
-import { Component, effect, HostListener, inject, OnInit, signal } from '@angular/core';
+import { Component, inject, OnInit, signal } from '@angular/core';
+import { FormControl } from '@angular/forms';
+import { finalize } from 'rxjs';
 import * as XLSX from 'xlsx';
-import { Item, MyOrder } from '../../../lib/types/order';
-import { OrderService } from '../../../core/services/order.service';
+import { OrderService, OrderStatusFilter } from '../../../core/services/order.service';
+import { NotifyService } from '../../../core/services/notify.service';
+import { SettingsService } from '../../../core/services/settings.service';
 import { DashboardOrder } from '../../../lib/types/dashboard/order';
+
+type OrderModal =
+  | { type: 'none' }
+  | { type: 'status'; order: DashboardOrder }
+  | { type: 'delete'; order: DashboardOrder }
+  | { type: 'address'; order: DashboardOrder }
+  | { type: 'export' };
+
+export type ExportScope = 'page' | 'all';
 
 @Component({
   selector: 'app-orders',
@@ -11,79 +23,175 @@ import { DashboardOrder } from '../../../lib/types/dashboard/order';
   styleUrl: './orders.css',
 })
 export class Orders implements OnInit {
-  private orderService = inject(OrderService);
-  public orders = signal<DashboardOrder[] | null>(null);
-  public orderItem = signal<Item[] | null>(null);
-  activeMenuId = signal<string | null>(null);
-  onUpdate = signal<boolean>(false);
-  onDelete = signal<boolean>(false);
-  id = signal<string>('');
+  private _orderService = inject(OrderService);
+  private _notify = inject(NotifyService);
+  private _settings = inject(SettingsService);
 
-  private refreshTrigger = signal<number>(0);
+  orders = signal<DashboardOrder[]>([]);
+  isLoading = signal(false);
+  isSaving = signal(false);
+  isExporting = signal(false);
+  exportScope = signal<ExportScope>('page');
 
-  constructor() {
-    effect(() => {
-      const trigger = this.refreshTrigger();
-      console.log('Refresh triggered! Execution count:', trigger);
-      this.getAllOrder();
-    });
-  }
-  triggerRefresh() {
-    this.refreshTrigger.update((v) => v + 1);
-    this.onUpdate.set(false);
-    this.onDelete.set(false);
-  }
-  // Ng OnInit
+  // Filters + pagination
+  searchTerm = signal('');
+  status = signal<OrderStatusFilter>('all');
+  readonly statusFilters: OrderStatusFilter[] = ['all', 'processing', 'completed'];
+  readonly limit = 10;
+  currentPage = signal(1);
+  totalPages = signal(1);
+  totalItems = signal(0);
+
+  modal = signal<OrderModal>({ type: 'none' });
+  statusControl = new FormControl<'delivered' | 'processing'>('processing', { nonNullable: true });
+
   ngOnInit(): void {
-    this.getAllOrder();
+    this.getOrders();
   }
 
-  getAllOrder() {
-    this.orderService.getAllOrder().subscribe({
-      next: (payload) => {
-        console.log(payload.data.orders);
-        this.orders.set(payload.data.orders);
-        console.log(this.orders());
-      },
-      error: (err) => {
-        console.log(err.error.message);
-      },
-    });
+  getOrders() {
+    this.isLoading.set(true);
+    this._orderService
+      .getAllOrders({
+        page: this.currentPage(),
+        limit: this.limit,
+        status: this.status(),
+        search: this.searchTerm(),
+      })
+      .pipe(finalize(() => this.isLoading.set(false)))
+      .subscribe({
+        next: (payload) => {
+          this.orders.set(payload.data?.orders ?? []);
+          this.totalPages.set(payload.pagination?.totalPages ?? 1);
+          this.totalItems.set(payload.pagination?.totalItems ?? 0);
+        },
+        error: (err) => this._notify.apiError(err),
+      });
   }
 
-  toggleMenu(id: string, event: Event) {
-    this.id.set(id);
-    event.stopPropagation(); // Prevents the row click from firing
-    this.activeMenuId.set(this.activeMenuId() === id ? null : id);
-    this.onUpdate.set(false);
-    this.onDelete.set(false);
-    // console.log(this.id());
+  onSearch(term: string) {
+    this.searchTerm.set(term);
+    this.currentPage.set(1);
+    this.getOrders();
   }
 
-  @HostListener('document:click')
-  // Close Menu
-  closeMenu() {
-    this.activeMenuId.set(null);
+  setStatus(status: OrderStatusFilter) {
+    if (status === this.status()) return;
+    this.status.set(status);
+    this.currentPage.set(1);
+    this.getOrders();
   }
 
-  exportToExcel() {
-    // 1. Prepare the data (filter out fields you don't want in Excel)
-    const dataToExport = this.orders()?.map((item) => ({
-      ['Customer Name']: item.user.email,
-      ['Product Name']: item.cartItems.map((product) => product.product.name).join(', '),
-      ['Amount']: `$${item.totalOrderPrice.toString()}`,
+  changePage(page: number) {
+    this.currentPage.set(page);
+    this.getOrders();
+  }
+
+  copyId(id: string) {
+    navigator.clipboard?.writeText(id).then(() => this._notify.info('dashboard.orders.idCopied'));
+  }
+
+  // --- Modals ---
+  openStatus(order: DashboardOrder) {
+    this.statusControl.setValue(order.isDelivered ? 'delivered' : 'processing');
+    this.modal.set({ type: 'status', order });
+  }
+
+  openDelete(order: DashboardOrder) {
+    this.modal.set({ type: 'delete', order });
+  }
+
+  openAddress(order: DashboardOrder) {
+    this.modal.set({ type: 'address', order });
+  }
+
+  closeModal() {
+    this.modal.set({ type: 'none' });
+  }
+
+  saveStatus(order: DashboardOrder) {
+    const delivered = this.statusControl.value === 'delivered';
+    this.isSaving.set(true);
+    this._orderService
+      .updateOrder(order._id, { isDelivered: delivered, isPaid: delivered })
+      .pipe(finalize(() => this.isSaving.set(false)))
+      .subscribe({
+        next: () => {
+          this._notify.success('dashboard.orders.updated');
+          this.closeModal();
+          this.getOrders();
+        },
+        error: (err) => this._notify.apiError(err),
+      });
+  }
+
+  confirmDelete(order: DashboardOrder) {
+    this.isSaving.set(true);
+    this._orderService
+      .deleteOrder(order._id)
+      .pipe(finalize(() => this.isSaving.set(false)))
+      .subscribe({
+        next: () => {
+          this._notify.success('dashboard.orders.deleted');
+          this.closeModal();
+          if (this.orders().length === 1 && this.currentPage() > 1) this.currentPage.update((p) => p - 1);
+          this.getOrders();
+        },
+        error: (err) => this._notify.apiError(err),
+      });
+  }
+
+  // --- Export ---
+  openExport() {
+    this.exportScope.set('page');
+    this.modal.set({ type: 'export' });
+  }
+
+  /** Exports the current page, or every page matching the current search / status filter. */
+  confirmExport() {
+    if (this.exportScope() === 'page') {
+      this.writeExcel(this.orders(), `Orders_page_${this.currentPage()}.xlsx`);
+      this.closeModal();
+      return;
+    }
+
+    this.isExporting.set(true);
+    this._orderService
+      .getAllOrders({
+        page: 1,
+        limit: Math.max(this.totalItems(), 1),
+        status: this.status(),
+        search: this.searchTerm(),
+      })
+      .pipe(finalize(() => this.isExporting.set(false)))
+      .subscribe({
+        next: (payload) => {
+          this.writeExcel(payload.data?.orders ?? [], 'Orders_all.xlsx');
+          this.closeModal();
+        },
+        error: (err) => this._notify.apiError(err),
+      });
+  }
+
+  private writeExcel(orders: DashboardOrder[], fileName: string) {
+    const dataToExport = orders.map((item) => ({
+      ['Order ID']: item._id,
+      ['Customer']: item.user?.email,
+      ['Products']: item.cartItems.map((p) => p.product?.name).join(', '),
+      ['Amount']: item.totalOrderPrice,
+      ['Currency']: item.currency || this._settings.currency(),
+      ['Status']: item.isDelivered ? 'Completed' : 'Processing',
       ['Date']: new Date(item.createdAt).toLocaleDateString('en-GB'),
     }));
-    if (!dataToExport) return;
+    if (!dataToExport.length) {
+      this._notify.info('dashboard.orders.exportEmpty');
+      return;
+    }
 
-    // 2. Create a worksheet from the JSON data
     const worksheet = XLSX.utils.json_to_sheet(dataToExport);
-
-    // 3. Create a workbook and add the worksheet
     const workbook = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(workbook, worksheet, 'Orders');
-
-    // 4. Generate the file
-    XLSX.writeFile(workbook, 'Orders_Inventory.xlsx');
+    XLSX.writeFile(workbook, fileName);
+    this._notify.success('dashboard.orders.exported', { count: dataToExport.length });
   }
 }

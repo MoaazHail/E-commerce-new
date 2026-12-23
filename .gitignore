@@ -2,6 +2,7 @@
 
 # Compiled output
 /dist
+/dist-tunnel
 /tmp
 /out-tsc
 /bazel-out

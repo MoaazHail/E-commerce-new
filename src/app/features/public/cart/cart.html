@@ -1,471 +1,244 @@
-<section class="h-100 h-custom mb-4" style="background-color: #eeee">
-  <div class="container py-5 h-100">
-    <div class="row d-flex justify-content-center align-items-center h-100">
-      <div class="col">
-        <div class="card">
-          <div class="card-body p-4">
-            <div class="row">
-              <!-- Left column -->
-              <div class="col-lg-7">
-                <!-- Navigate To Home Page  -->
-                <h5 class="mb-3">
-                  <a routerLink="/" class="text-body cursor-pointer">Continue shopping</a>
-                </h5>
-                <hr />
-                <!-- Header -->
-                <div class="d-flex justify-content-between align-items-center mb-4">
-                  <div>
-                    <p class="mb-1">Shopping cart</p>
-                    <p class="mb-0 text-capitalize">
-                      {{
-                        productsCart() === 0
-                          ? "You don't have any item in cart"
-                          : `You have ${productsCart()}  items in your cart`
-                      }}
-                    </p>
-                  </div>
+<section class="py-4">
+  <div class="row g-4">
+    <!-- Items -->
+    <div class="col-lg-7">
+      <div class="card border-0 shadow-sm rounded-4 p-4 h-100">
+        <a routerLink="/" class="text-success fw-semibold text-decoration-none mb-3 d-inline-block">
+          {{ 'cart.continueShopping' | t }}
+        </a>
 
+        <div class="d-flex justify-content-between align-items-center mb-4">
+          <div>
+            <h1 class="h4 fw-bold mb-1">{{ 'cart.title' | t }}</h1>
+            <p class="mb-0 text-secondary">
+              {{ cart.isEmpty() ? ('cart.empty' | t) : ('cart.itemsCount' | t: { count: cart.count() }) }}
+            </p>
+          </div>
+        </div>
+
+        @for (item of cart.items(); track item.product._id) {
+          <div class="cart-item border rounded-3 p-3 mb-3">
+            <div class="d-flex flex-column flex-md-row justify-content-between gap-3">
+              <a class="d-flex align-items-center gap-3 text-decoration-none text-dark" [routerLink]="['/products', item.product._id]">
+                <img [src]="item.product.image | imageUrl" [alt]="item.product.name" class="rounded-3 cart-thumb" />
+                <div>
+                  <h2 class="fs-6 fw-semibold mb-1">{{ item.product.name }}</h2>
+                  <small class="text-secondary">{{ item.product.price | price }}</small>
+                </div>
+              </a>
+
+              <div class="d-flex align-items-center justify-content-between gap-3">
+                <div class="input-group input-group-sm quantity-group">
                   <button
-                    class="btn btn-success text-capitalize"
-                    [disabled]="productsCart() === 0 || isUpdated()"
-                    (click)="saveChanges()"
+                    class="btn btn-outline-secondary"
+                    type="button"
+                    [disabled]="item.quantity <= 1"
+                    [attr.aria-label]="'cart.decrease' | t"
+                    (click)="decrease(item.product._id, item.quantity)"
                   >
-                    calculate total price
+                    <lucide-icon name="minus" [size]="14" />
+                  </button>
+                  <span class="form-control text-center">{{ item.quantity }}</span>
+                  <button
+                    class="btn btn-outline-secondary"
+                    type="button"
+                    [disabled]="item.quantity >= item.product.stock"
+                    [attr.aria-label]="'cart.increase' | t"
+                    (click)="increase(item.product._id, item.quantity)"
+                  >
+                    <lucide-icon name="plus" [size]="14" />
                   </button>
                 </div>
 
-                <!-- user Products -->
-                @if (guestCart()) {
-                  @for (item of guestCart(); track item.product._id) {
-                    <div class="card mb-3">
-                      <div class="card-body">
-                        <div class="d-flex flex-column flex-lg-row justify-content-between">
-                          <div class="d-flex flex-row align-items-center">
-                            <!-- Product Image  -->
-                            <div>
-                              <img
-                                [src]="
-                                  item.product.image ? item.product.image : 'assets/no-item.png'
-                                "
-                                class="img-fluid rounded-3"
-                                [alt]="item.product.name"
-                                style="width: 65px"
-                              />
-                            </div>
-
-                            <!-- Title -->
-                            <div class="ms-3">
-                              <h5 class="fs-6 fs-lg-5">{{ item.product.name }}</h5>
-                            </div>
-                          </div>
-
-                          <div class="d-flex flex-row align-items-center gap-3">
-                            <!-- Quantity -->
-                            <div class="d-flex flex-row align-items-center gap-3">
-                              <!-- Increment -->
-                              <button
-                                class="btn btn-sm bg-primary"
-                                type="button"
-                                (click)="increaseUserQuantity(item.product._id, item.quantity)"
-                              >
-                                <lucide-angular name="plus" [size]="13" />
-                              </button>
-
-                              <div>
-                                <h5 class="fw-normal mb-0">{{ item.quantity }}</h5>
-                              </div>
-
-                              <!-- Decrement -->
-                              <button
-                                class="btn btn-sm bg-warning"
-                                type="button"
-                                (click)="decreaseQuantity(item.product._id, item.quantity)"
-                              >
-                                <lucide-angular name="minus" [size]="13" />
-                              </button>
-                            </div>
-
-                            <!-- Pice -->
-                            <div>
-                              <h5 class="mb-0 fs-6 fs-lg-5">
-                                $ {{ item.product.price * item.quantity | summary }}
-                              </h5>
-                            </div>
-
-                            <!-- Trash -->
-                            <button
-                              href="#!"
-                              class="btn btn-sm bg-danger text-white fs-6 fs-lg-5"
-                              (click)="removeItem(item.product._id)"
-                            >
-                              <lucide-icon name="trash-2" [size]="14" />
-                            </button>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  }
-                } @else {
-                  <h1 class="py-4">Don't have a cart items</h1>
-                }
+                <span class="fw-bold text-nowrap">{{ item.product.price * item.quantity | price }}</span>
 
                 <button
-                  class="btn btn-lg btn-danger w-100"
-                  [disabled]="productsCart() === 0"
-                  (click)="deleteCart()"
+                  type="button"
+                  class="btn btn-sm btn-outline-danger"
+                  [attr.aria-label]="'cart.remove' | t"
+                  (click)="removeItem(item.product._id)"
                 >
-                  Delete All Cart
+                  <lucide-icon name="trash-2" [size]="14" />
                 </button>
-              </div>
-              <!-- Right column -->
-              <div class="col-lg-5">
-                @if (authService.isAuthenticated()) {
-                  <div class="d-flex justify-content-center align-items-center gap-4 py-3">
-                    <button
-                      class="btn btn-success d-flex flex-column px-4 justify-content-center align-items-center gap-1"
-                      (click)="checkoutType.set('Cash')"
-                    >
-                      <lucide-angular name="banknote-arrow-up" [size]="50" class="text-light" />
-                      <span> Cash </span>
-                    </button>
-
-                    <button
-                      class="btn btn-primary d-flex flex-column px-4 justify-content-center align-items-center gap-1"
-                      (click)="checkoutType.set('Visa')"
-                    >
-                      <lucide-angular name="credit-card" [size]="50" class="text-light" />
-                      <span> Online </span>
-                    </button>
-                  </div>
-                }
-
-                @if (checkoutType() === 'Visa') {
-                  <div class="card bg-primary text-white rounded-3">
-                    @if (authService.isAuthenticated()) {
-                      <div class="card-body">
-                        <!-- User Image -->
-                        <div class="d-flex justify-content-between align-items-center mb-4">
-                          <h5 class="mb-0">Card details</h5>
-                          <img
-                            src="https://mdbcdn.b-cdn.net/img/Photos/Avatars/avatar-6.webp"
-                            class="img-fluid rounded-3"
-                            style="width: 45px"
-                            alt="Avatar"
-                          />
-                        </div>
-
-                        <!-- Form -->
-                        <form class="mt-4">
-                          <!-- Felid -->
-                          <div data-mdb-input-init class="form-outline form-white mb-4">
-                            <input
-                              type="text"
-                              id="typeName"
-                              class="form-control form-control-lg"
-                              size="17"
-                              placeholder="Cardholder's Name"
-                            />
-                            <label class="form-label" for="typeName">Cardholder's Name</label>
-                          </div>
-
-                          <!-- Felid -->
-                          <div data-mdb-input-init class="form-outline form-white mb-4">
-                            <input
-                              type="text"
-                              id="typeText"
-                              class="form-control form-control-lg"
-                              size="17"
-                              placeholder="1234 5678 9012 3457"
-                              minlength="19"
-                              maxlength="19"
-                            />
-                            <label class="form-label" for="typeText">Card Number</label>
-                          </div>
-
-                          <!-- Felid -->
-                          <div class="row mb-4">
-                            <div class="col-md-6">
-                              <div data-mdb-input-init class="form-outline form-white">
-                                <input
-                                  type="text"
-                                  id="typeExp"
-                                  class="form-control form-control-lg"
-                                  placeholder="MM/YYYY"
-                                  size="7"
-                                  id="exp"
-                                  minlength="7"
-                                  maxlength="7"
-                                />
-                                <label class="form-label" for="typeExp">Expiration</label>
-                              </div>
-                            </div>
-
-                            <!-- Felid -->
-                            <div class="col-md-6">
-                              <div data-mdb-input-init class="form-outline form-white">
-                                <input
-                                  type="password"
-                                  id="typeText"
-                                  class="form-control form-control-lg"
-                                  placeholder="***"
-                                  size="1"
-                                  minlength="3"
-                                  maxlength="3"
-                                />
-                                <label class="form-label" for="typeText">Cvv</label>
-                              </div>
-                            </div>
-                          </div>
-
-                          <hr class="my-4" />
-
-                          <!-- Total -->
-                          <div class="d-flex justify-content-between mb-4">
-                            <p class="mb-2">Total</p>
-                            <p class="mb-2">${{ guestCart()?.length }}</p>
-                          </div>
-
-                          <!-- Checkout Button -->
-                          <button
-                            type="button"
-                            data-mdb-button-init
-                            data-mdb-ripple-init
-                            class="btn btn-outline-light btn-block btn-lg w-100"
-                          >
-                            <div class="d-flex justify-content-center gap-2">
-                              <span>${{ totalPrice() }}</span>
-                              <span>Checkout</span>
-                            </div>
-                          </button>
-                        </form>
-                      </div>
-                    } @else {
-                      <div class="card-body position-relative">
-                        <div class="bg-blur">
-                          <div class="bg-white p-4 text-dark fs-4 rounded-3">
-                            <p>Your are not login ??!</p>
-                            <p>
-                              please <a (click)="navigate()" class="text-uppercase">Login</a> to
-                              continue
-                            </p>
-                          </div>
-                        </div>
-                        <!-- User Image -->
-                        <div class="d-flex justify-content-between align-items-center mb-4">
-                          <h5 class="mb-0">Card details</h5>
-                          <img
-                            src="https://mdbcdn.b-cdn.net/img/Photos/Avatars/avatar-6.webp"
-                            class="img-fluid rounded-3"
-                            style="width: 45px"
-                            alt="Avatar"
-                          />
-                        </div>
-
-                        <!-- Form -->
-                        <form class="mt-4">
-                          <!-- Felid -->
-                          <div data-mdb-input-init class="form-outline form-white mb-4">
-                            <input
-                              type="text"
-                              id="typeName"
-                              class="form-control form-control-lg"
-                              size="17"
-                              placeholder="Cardholder's Name"
-                            />
-                            <label class="form-label" for="typeName">Cardholder's Name</label>
-                          </div>
-
-                          <!-- Felid -->
-                          <div data-mdb-input-init class="form-outline form-white mb-4">
-                            <input
-                              type="text"
-                              id="typeText"
-                              class="form-control form-control-lg"
-                              size="17"
-                              placeholder="1234 5678 9012 3457"
-                              minlength="19"
-                              maxlength="19"
-                            />
-                            <label class="form-label" for="typeText">Card Number</label>
-                          </div>
-
-                          <!-- Felid -->
-                          <div class="row mb-4">
-                            <div class="col-md-6">
-                              <div data-mdb-input-init class="form-outline form-white">
-                                <input
-                                  type="text"
-                                  id="typeExp"
-                                  class="form-control form-control-lg"
-                                  placeholder="MM/YYYY"
-                                  size="7"
-                                  id="exp"
-                                  minlength="7"
-                                  maxlength="7"
-                                />
-                                <label class="form-label" for="typeExp">Expiration</label>
-                              </div>
-                            </div>
-
-                            <!-- Felid -->
-                            <div class="col-md-6">
-                              <div data-mdb-input-init class="form-outline form-white">
-                                <input
-                                  type="password"
-                                  id="typeText"
-                                  class="form-control form-control-lg"
-                                  placeholder="***"
-                                  size="1"
-                                  minlength="3"
-                                  maxlength="3"
-                                />
-                                <label class="form-label" for="typeText">Cvv</label>
-                              </div>
-                            </div>
-                          </div>
-
-                          <hr class="my-4" />
-
-                          <!-- Shipping -->
-                          <div class="d-flex justify-content-between">
-                            <p class="mb-2">Shipping</p>
-                            <p class="mb-2">$20.00</p>
-                          </div>
-
-                          <!-- Total -->
-                          <div class="d-flex justify-content-between mb-4">
-                            <p class="mb-2">Total</p>
-                            <p class="mb-2">$</p>
-                          </div>
-
-                          <!-- Checkout Button -->
-                          <button
-                            type="button"
-                            data-mdb-button-init
-                            data-mdb-ripple-init
-                            class="btn btn-info btn-block btn-lg"
-                          >
-                            <div class="d-flex justify-content-between gap-2">
-                              <span>$</span>
-                              <span>Checkout</span>
-                            </div>
-                          </button>
-                        </form>
-                      </div>
-                    }
-                  </div>
-                } @else {
-                  <div class="bg-success w-100 rounded-2 border border-success border-3 p-2">
-                    <!-- Title -->
-                    <h4 class="bg-success p-4 text-white pt-3">Address Information</h4>
-
-                    <!-- Form -->
-                    <form [formGroup]="addressForm" class="bg-light p-2 rounded-2">
-                      <!-- Details Field -->
-                      <div class="mb-4">
-                        <label class="form-label" for="typeText">Details</label>
-                        <input
-                          type="text"
-                          class="form-control border border-success border-3"
-                          placeholder="Enter Your Address Details"
-                          formControlName="details"
-                        />
-
-                        <!-- Error Message -->
-                        @if (
-                          addressForm.get('details')?.invalid &&
-                          (addressForm.get('details')?.dirty || addressForm.get('details')?.touched)
-                        ) {
-                          <small class="text-danger ms-5">details is required.</small>
-                        }
-                      </div>
-
-                      <div class="mb-4">
-                        <label class="form-label" for="typeText">Phone</label>
-                        <input
-                          type="text"
-                          class="form-control border border-success border-3"
-                          placeholder="Enter Your Phone"
-                          formControlName="phone"
-                        />
-
-                        <!-- Error Message -->
-                        @if (
-                          addressForm.get('phone')?.invalid &&
-                          (addressForm.get('phone')?.dirty || addressForm.get('phone')?.touched)
-                        ) {
-                          <small class="text-danger ms-5">phone is required.</small>
-                          @if (
-                            (addressForm.get('phone')?.invalid &&
-                              addressForm.get('phone')?.errors?.['pattern']) ||
-                            addressForm.get('phone')?.touched
-                          ) {
-                            <div class="d-flex flex-column">
-                              <small class="text-danger ms-5">Phone number is not correct.</small>
-                              <small class="text-danger ms-5"
-                                >Only Egyptian mobile numbers allowed (010, 011, 012, 015).</small
-                              >
-                            </div>
-                          }
-                        }
-                      </div>
-
-                      <div class="mb-4">
-                        <label class="form-label" for="typeText">City</label>
-                        <input
-                          type="text"
-                          class="form-control border border-success border-3"
-                          placeholder="Enter Your City"
-                          formControlName="city"
-                        />
-
-                        <!-- Error Message -->
-                        @if (
-                          addressForm.get('city')?.invalid &&
-                          (addressForm.get('city')?.dirty || addressForm.get('city')?.touched)
-                        ) {
-                          <small class="text-danger ms-5">city is required.</small>
-                        }
-                      </div>
-
-                      <div class="mb-4">
-                        <label class="form-label" for="typeText">PostalCode</label>
-                        <input
-                          type="text"
-                          class="form-control border border-success border-3"
-                          placeholder="Enter Your PostalCode"
-                          formControlName="postalCode"
-                        />
-
-                        <!-- Error Message -->
-                        @if (
-                          addressForm.get('postalCode')?.invalid &&
-                          (addressForm.get('postalCode')?.dirty ||
-                            addressForm.get('postalCode')?.touched)
-                        ) {
-                          <small class="text-danger ms-5">postalCode is required.</small>
-                        }
-                      </div>
-
-                      <button
-                        class="btn btn-lg btn-success w-100"
-                        [disabled]="addressForm.invalid"
-                        (click)="CreateCashOrder()"
-                      >
-                        ${{ totalPrice() }} Order Now
-                      </button>
-                    </form>
-                  </div>
-                }
               </div>
             </div>
           </div>
+        } @empty {
+          <div class="text-center py-5">
+            <img src="assets/no-item.png" alt="" width="220" class="mb-3" />
+            <p class="text-secondary">{{ 'cart.emptyHint' | t }}</p>
+            <a routerLink="/" class="btn btn-success">{{ 'cart.startShopping' | t }}</a>
+          </div>
+        }
+
+        @if (!cart.isEmpty()) {
+          <button class="btn btn-outline-danger w-100 mt-auto" (click)="showClearConfirm.set(true)">
+            {{ 'cart.clearAll' | t }}
+          </button>
+        }
+      </div>
+    </div>
+
+    <!-- Checkout -->
+    <div class="col-lg-5">
+      <div class="card border-0 shadow-sm rounded-4 p-4">
+        <h2 class="h5 fw-bold mb-3">{{ 'cart.paymentMethod' | t }}</h2>
+        <div class="d-flex gap-3 mb-4">
+          <button
+            type="button"
+            class="btn flex-fill d-flex flex-column align-items-center gap-1 py-3"
+            [class.btn-success]="paymentMethod() === 'cash'"
+            [class.btn-outline-success]="paymentMethod() !== 'cash'"
+            (click)="paymentMethod.set('cash')"
+          >
+            <lucide-icon name="banknote-arrow-up" [size]="32" />
+            <span>{{ 'cart.cash' | t }}</span>
+          </button>
+          <button
+            type="button"
+            class="btn btn-outline-primary flex-fill d-flex flex-column align-items-center gap-1 py-3"
+            (click)="selectOnlinePayment()"
+          >
+            <lucide-icon name="credit-card" [size]="32" />
+            <span>{{ 'cart.online' | t }}</span>
+          </button>
+        </div>
+
+        <h2 class="h5 fw-bold mb-3">{{ 'cart.addressInfo' | t }}</h2>
+
+        @if (authService.isAuthenticated()) {
+          <!-- Saved addresses -->
+          @if (profile.addresses().length) {
+            <div class="d-grid gap-2 mb-3" role="radiogroup" [attr.aria-label]="'cart.addressInfo' | t">
+              @for (address of profile.addresses(); track address._id) {
+                <label class="address-option border rounded-3 p-3 d-flex gap-3" [class.selected]="selectedAddress() === address._id">
+                  <input
+                    type="radio"
+                    name="checkout-address"
+                    class="form-check-input mt-1"
+                    [checked]="selectedAddress() === address._id"
+                    (change)="selectAddress(address._id)"
+                  />
+                  <span class="flex-grow-1 min-w-0">
+                    <span class="d-flex align-items-center gap-2 fw-semibold">
+                      {{ address.label || ('profile.addresses.untitled' | t) }}
+                      @if (address.isDefault) {
+                        <span class="badge text-bg-success fw-normal">{{ 'profile.addresses.default' | t }}</span>
+                      }
+                    </span>
+                    <small class="d-block text-secondary text-truncate">{{ address.details }}, {{ address.city }}</small>
+                    <small class="d-block text-secondary" dir="ltr">{{ address.phone }}</small>
+                  </span>
+                </label>
+              }
+
+              <label class="address-option border rounded-3 p-3 d-flex align-items-center gap-3" [class.selected]="usingNewAddress()">
+                <input
+                  type="radio"
+                  name="checkout-address"
+                  class="form-check-input mt-0"
+                  [checked]="usingNewAddress()"
+                  (change)="selectAddress(NEW_ADDRESS)"
+                />
+                <span class="fw-semibold d-flex align-items-center gap-2">
+                  <lucide-icon name="plus" size="16" /> {{ 'cart.useAnotherAddress' | t }}
+                </span>
+              </label>
+            </div>
+          }
+
+          <!-- New / other address -->
+          @if (usingNewAddress()) {
+            <app-address-form [bookFields]="false" [showActions]="false" (valueChange)="newAddress.set($event)" />
+            @if (canSaveNewAddress()) {
+              <div class="form-check mb-3">
+                <input
+                  id="save-address"
+                  type="checkbox"
+                  class="form-check-input"
+                  [checked]="saveNewAddress()"
+                  (change)="saveNewAddress.set($any($event.target).checked)"
+                />
+                <label class="form-check-label small" for="save-address">{{ 'cart.saveAddress' | t }}</label>
+              </div>
+            }
+          }
+        } @else {
+          <p class="text-secondary small">{{ 'cart.loginForAddress' | t }}</p>
+        }
+
+        <div>
+          <!-- Summary -->
+          <ul class="list-unstyled border-top pt-3 mb-3 d-grid gap-2">
+            <li class="d-flex justify-content-between">
+              <span class="text-secondary">{{ 'cart.subtotal' | t }}</span>
+              <span>{{ cart.subtotal() | price }}</span>
+            </li>
+            <li class="d-flex justify-content-between">
+              <span class="text-secondary">{{ 'cart.shipping' | t }}</span>
+              <span>{{ shipping() === 0 ? ('cart.free' | t) : (shipping() | price) }}</span>
+            </li>
+            @if (shipping() > 0 && freeShippingThreshold() > 0) {
+              <li class="small text-success">
+                {{ 'cart.freeShippingHint' | t: { amount: (freeShippingThreshold() | price) } }}
+              </li>
+            }
+            <li class="d-flex justify-content-between fs-5 fw-bold">
+              <span>{{ 'cart.total' | t }}</span>
+              <span>{{ total() | price }}</span>
+            </li>
+          </ul>
+
+          @if (orderError()) {
+            <div class="alert alert-danger py-2 text-center">{{ orderError()! | t }}</div>
+          }
+
+          @if (authService.isAuthenticated()) {
+            <button type="button" class="btn btn-lg btn-success w-100 d-flex justify-content-center align-items-center gap-2"
+              [disabled]="cart.isEmpty() || isOrdering()" (click)="createCashOrder()">
+              @if (isOrdering()) {
+                <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+              }
+              {{ 'cart.orderNow' | t }}
+            </button>
+
+            <!-- New users: no saved address yet -->
+            @if (showProfileHint()) {
+              <a routerLink="/profile" [queryParams]="{ tab: 'addresses' }" class="profile-hint d-flex align-items-center gap-2 mt-3 p-3 rounded-3 text-decoration-none">
+                <lucide-icon name="map-pin" size="18" />
+                <span class="small">{{ 'cart.profileHint' | t }} <strong class="text-decoration-underline">{{ 'nav.myProfile' | t }}</strong></span>
+              </a>
+            }
+          } @else {
+            <button type="button" class="btn btn-lg btn-success w-100" (click)="login()">
+              {{ 'cart.loginToComplete' | t }}
+            </button>
+          }
         </div>
       </div>
     </div>
   </div>
 </section>
 
-@if (isError()) {
-  <app-modal modalType="error" [errorMessage]="isError()" />
+@if (showPaymentWarning()) {
+  <app-confirm-dialog
+    variant="warning"
+    title="cart.onlineUnavailableTitle"
+    message="cart.onlineUnavailableMessage"
+    confirmText="cart.payWithCash"
+    cancelText="common.close"
+    (confirmed)="confirmCashPayment()"
+    (cancelled)="showPaymentWarning.set(false)"
+  />
+}
+
+@if (showClearConfirm()) {
+  <app-confirm-dialog
+    variant="danger"
+    title="cart.clearTitle"
+    message="cart.clearMessage"
+    confirmText="cart.clearAll"
+    (confirmed)="clearCart()"
+    (cancelled)="showClearConfirm.set(false)"
+  />
 }

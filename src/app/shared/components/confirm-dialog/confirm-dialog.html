@@ -1,0 +1,38 @@
+<app-modal [title]="title()" size="sm" [closeOnBackdrop]="!loading()" (closed)="cancelled.emit()">
+  <div class="text-center">
+    <div
+      class="rounded-circle d-inline-flex align-items-center justify-content-center mb-3"
+      style="width: 64px; height: 64px"
+      [class]="'bg-' + variant() + '-subtle text-' + variant()"
+    >
+      <lucide-icon [name]="icon()" size="32" />
+    </div>
+
+    @if (message()) {
+      <p class="mb-0">{{ message() | t: messageParams() }}</p>
+    }
+
+    <!-- Optional extra content -->
+    <ng-content />
+  </div>
+
+  <div modal-footer>
+    @if (showCancel()) {
+      <button type="button" class="btn btn-light rounded-3" [disabled]="loading()" (click)="cancelled.emit()">
+        {{ cancelText() | t }}
+      </button>
+    }
+    <button
+      type="button"
+      class="btn rounded-3 d-flex align-items-center gap-2"
+      [class]="'btn-' + variant()"
+      [disabled]="loading()"
+      (click)="confirmed.emit()"
+    >
+      @if (loading()) {
+        <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+      }
+      {{ confirmText() | t }}
+    </button>
+  </div>
+</app-modal>

@@ -1,0 +1,178 @@
+<form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+  <div class="row g-3">
+    <!-- Name -->
+    <div class="col-12">
+      <label class="form-label small fw-semibold input-label-required" for="pf-name">
+        {{ 'productForm.name' | t }}
+      </label>
+      <input id="pf-name" type="text" class="form-control" formControlName="name" [class.is-invalid]="hasError('name')" />
+      @if (hasError('name')) {
+        <div class="invalid-feedback">{{ 'productForm.nameRequired' | t }}</div>
+      }
+    </div>
+
+    <!-- Description -->
+    <div class="col-12">
+      <label class="form-label small fw-semibold input-label-required" for="pf-description">
+        {{ 'productForm.description' | t }}
+      </label>
+      <textarea
+        id="pf-description"
+        class="form-control"
+        rows="3"
+        formControlName="description"
+        [class.is-invalid]="hasError('description')"
+      ></textarea>
+      @if (hasError('description')) {
+        <div class="invalid-feedback">{{ 'productForm.descriptionRequired' | t }}</div>
+      }
+    </div>
+
+    <!-- Category -->
+    <div class="col-12">
+      <label class="form-label small fw-semibold input-label-required" for="pf-category">
+        {{ 'productForm.category' | t }}
+      </label>
+      <select id="pf-category" class="form-select" formControlName="category" [class.is-invalid]="hasError('category')">
+        <option value="" disabled>{{ 'productForm.chooseCategory' | t }}</option>
+        @for (category of categories(); track category._id) {
+          <option [value]="category.name">{{ category.name }}</option>
+        }
+      </select>
+      @if (hasError('category')) {
+        <div class="invalid-feedback">{{ 'productForm.categoryRequired' | t }}</div>
+      }
+    </div>
+
+    <!-- Price / Stock -->
+    <div class="col-6">
+      <label class="form-label small fw-semibold input-label-required" for="pf-price">
+        {{ 'productForm.price' | t }}
+      </label>
+      <input
+        id="pf-price"
+        type="number"
+        min="0"
+        step="0.01"
+        class="form-control"
+        formControlName="price"
+        [class.is-invalid]="hasError('price') || hasError('price', 'min')"
+      />
+      @if (hasError('price')) {
+        <div class="invalid-feedback">{{ 'productForm.priceRequired' | t }}</div>
+      } @else if (hasError('price', 'min')) {
+        <div class="invalid-feedback">{{ 'productForm.notNegative' | t }}</div>
+      }
+    </div>
+    <div class="col-6">
+      <label class="form-label small fw-semibold input-label-required" for="pf-stock">
+        {{ 'productForm.stock' | t }}
+      </label>
+      <input
+        id="pf-stock"
+        type="number"
+        min="0"
+        step="1"
+        class="form-control"
+        formControlName="stock"
+        [class.is-invalid]="hasError('stock') || hasError('stock', 'min')"
+      />
+      @if (hasError('stock')) {
+        <div class="invalid-feedback">{{ 'productForm.stockRequired' | t }}</div>
+      } @else if (hasError('stock', 'min')) {
+        <div class="invalid-feedback">{{ 'productForm.notNegative' | t }}</div>
+      }
+    </div>
+
+    <!-- Image -->
+    <div class="col-12">
+      <label class="form-label small fw-semibold d-block">{{ 'productForm.image' | t }}</label>
+
+      <div class="btn-group btn-group-sm mb-2" role="group">
+        <button
+          type="button"
+          class="btn d-flex align-items-center gap-1"
+          [class.btn-dark]="imageMode() === 'upload'"
+          [class.btn-outline-dark]="imageMode() !== 'upload'"
+          (click)="setImageMode('upload')"
+        >
+          <lucide-icon name="upload" size="14" /> {{ 'productForm.uploadImage' | t }}
+        </button>
+        <button
+          type="button"
+          class="btn d-flex align-items-center gap-1"
+          [class.btn-dark]="imageMode() === 'url'"
+          [class.btn-outline-dark]="imageMode() !== 'url'"
+          (click)="setImageMode('url')"
+        >
+          <lucide-icon name="link" size="14" /> {{ 'productForm.imageUrl' | t }}
+        </button>
+      </div>
+
+      <div class="d-flex gap-3 align-items-start">
+        <!-- Preview -->
+        <div class="image-preview rounded-3 border bg-light d-flex align-items-center justify-content-center flex-shrink-0">
+          @if (preview()) {
+            <img [src]="preview()" [alt]="'productForm.preview' | t" />
+          } @else {
+            <lucide-icon name="image" size="28" class="text-secondary" />
+          }
+        </div>
+
+        <div class="flex-grow-1">
+          @if (imageMode() === 'upload') {
+            <input
+              #fileInput
+              type="file"
+              class="form-control form-control-sm"
+              accept="image/png,image/jpeg,image/webp,image/gif"
+              (change)="onFileSelected($event)"
+            />
+            <small class="text-secondary d-block mt-1">{{ 'productForm.imageHint' | t }}</small>
+            @if (imageFile()) {
+              <button type="button" class="btn btn-link btn-sm text-danger px-0" (click)="removeSelectedFile(fileInput)">
+                {{ 'productForm.removeImage' | t }}
+              </button>
+            }
+          } @else {
+            <input
+              type="url"
+              class="form-control form-control-sm"
+              placeholder="https://..."
+              dir="ltr"
+              formControlName="imageUrl"
+              [class.is-invalid]="hasError('imageUrl', 'pattern')"
+              (input)="onUrlChange()"
+            />
+            @if (hasError('imageUrl', 'pattern')) {
+              <div class="invalid-feedback">{{ 'productForm.urlInvalid' | t }}</div>
+            }
+          }
+          @if (isEdit()) {
+            <small class="text-secondary d-block mt-1">{{ 'productForm.keepImageHint' | t }}</small>
+          }
+          @if (imageError()) {
+            <small class="text-danger d-block mt-1">{{ imageError()! | t }}</small>
+          }
+        </div>
+      </div>
+    </div>
+  </div>
+
+  @if (errorApi()) {
+    <div class="alert alert-danger py-2 text-center mt-3 mb-0">{{ errorApi()! | t }}</div>
+  }
+
+  <!-- Actions -->
+  <div class="d-flex justify-content-end gap-2 mt-4">
+    <button type="button" class="btn btn-light rounded-3" [disabled]="saving()" (click)="cancelled.emit()">
+      {{ 'common.cancel' | t }}
+    </button>
+    <button type="submit" class="btn btn-dark rounded-3 d-flex align-items-center gap-2" [disabled]="saving()">
+      @if (saving()) {
+        <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+      }
+      {{ (isEdit() ? 'common.saveChanges' : 'productForm.addProduct') | t }}
+    </button>
+  </div>
+</form>

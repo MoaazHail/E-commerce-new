@@ -1,0 +1,69 @@
+<div class="card product-card border-0 h-100">
+  <div class="product-img-container position-relative bg-light rounded overflow-hidden p-3">
+    @if (outOfStock()) {
+      <span class="badge bg-secondary position-absolute top-0 start-0 m-3 px-3 py-2">
+        {{ 'product.outOfStock' | t }}
+      </span>
+    } @else if (badge()) {
+      <span class="badge bg-success position-absolute top-0 start-0 m-3 px-3 py-2">
+        {{ badge()! | t }}
+      </span>
+    }
+
+    <!-- Actions -->
+    <div class="action-buttons-group position-absolute top-0 end-0 m-3 d-flex flex-column gap-2">
+      <button
+        type="button"
+        class="btn btn-white rounded-circle shadow-sm border-0 p-2 d-flex align-items-center justify-content-center"
+        [class.text-danger]="inWishlist()"
+        [class.is-filled]="inWishlist()"
+        [attr.aria-label]="(inWishlist() ? 'wishlist.remove' : 'wishlist.add') | t"
+        [title]="(inWishlist() ? 'wishlist.remove' : 'wishlist.add') | t"
+        (click)="wishlist.toggle(product())"
+      >
+        <lucide-icon name="heart" size="20" />
+      </button>
+
+      <a
+        class="btn btn-white rounded-circle shadow-sm border-0 p-2 d-flex align-items-center justify-content-center"
+        [routerLink]="['/products', product()._id]"
+        [attr.aria-label]="'product.viewDetails' | t"
+        [title]="'product.viewDetails' | t"
+      >
+        <lucide-icon name="eye" size="20" />
+      </a>
+    </div>
+
+    <!-- Image -->
+    <a class="d-block mt-4 mb-5" [routerLink]="['/products', product()._id]">
+      <img
+        [src]="product().image | imageUrl"
+        [alt]="product().name"
+        width="220"
+        height="180"
+        class="product-img img-fluid d-block mx-auto"
+        loading="lazy"
+      />
+    </a>
+
+    <!-- Add To Cart -->
+    <button
+      type="button"
+      class="btn btn-dark add-to-cart-btn-desktop w-100 position-absolute bottom-0 start-0 py-2 d-flex align-items-center justify-content-center gap-2"
+      [disabled]="outOfStock()"
+      (click)="cart.add(product())"
+    >
+      <lucide-icon name="shopping-cart" size="18" />
+      {{ (inCart() ? 'product.addMore' : 'product.addToCart') | t }}
+    </button>
+  </div>
+
+  <div class="card-body px-1 py-3">
+    <a class="text-decoration-none text-dark" [routerLink]="['/products', product()._id]">
+      <h5 class="card-title fw-semibold mb-1 text-truncate" [title]="product().name">
+        {{ product().name }}
+      </h5>
+    </a>
+    <span class="text-success fw-bold fs-5">{{ product().price | price }}</span>
+  </div>
+</div>

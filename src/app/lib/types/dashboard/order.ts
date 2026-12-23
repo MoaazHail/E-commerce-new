@@ -3,9 +3,11 @@ import { ShippingAddress } from '../order';
 export interface DashboardOrder {
   cartItems: DashboardItem[];
   createdAt: string;
-  isDelivered: false;
-  isPaid: false;
-  paymentMethodType: 'cash' | 'card';
+  isDelivered: boolean;
+  isPaid: boolean;
+  paymentMethodType: 'cash' | 'visa';
+  shippingPrice?: number;
+  currency?: string;
   shippingAddress?: ShippingAddress;
   totalOrderPrice: number;
   updatedAt: string;
@@ -16,7 +18,7 @@ export interface DashboardOrder {
       lastName: string;
     };
     _id: string;
-  };
+  } | null; // null when the user was deleted
   _id: string;
 }
 
@@ -26,7 +28,7 @@ export interface DashboardItem {
     name: string;
     price: number;
     _id: string;
-  };
+  } | null;
   quantity: number;
   _id: string;
 }

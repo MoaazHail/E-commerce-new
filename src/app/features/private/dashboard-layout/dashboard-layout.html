@@ -1,53 +1,30 @@
 <div class="d-flex flex-column flex-lg-row">
-  <aside
-    id="sidebarMenu"
-    class="d-none d-lg-flex bg-secondary text-white p-3 flex-column shadow"
-    style="width: 250px; z-index: 1040; min-height: 100vh"
-  >
-    <div class="overflow-y-auto">
-      <h3 class="mb-4 text-center border-bottom pb-3 d-none d-lg-block">Admin Panel</h3>
+  <aside class="dashboard-sidebar bg-secondary text-white p-3 d-flex flex-column shadow">
+    <h3 class="mb-3 text-center border-bottom pb-3 d-none d-lg-block">{{ 'dashboard.layout.adminPanel' | t }}</h3>
 
-      <a class="btn btn-outline-light w-100 mb-4" routerLink="/">Home Page</a>
+    <div class="d-flex gap-2 mb-3">
+      <a class="btn btn-outline-light flex-fill" routerLink="/">{{ 'dashboard.layout.homePage' | t }}</a>
+      <app-language-switcher buttonClass="btn-light" />
+    </div>
 
-      <ul class="nav flex-column gap-2">
+    <ul class="nav flex-lg-column flex-row flex-wrap gap-2">
+      @for (link of links; track link.path) {
         <li class="nav-item">
           <a
-            routerLink="/dashboard"
+            [routerLink]="link.path"
             routerLinkActive="active-link"
             [routerLinkActiveOptions]="{ exact: true }"
-            class="nav-link text-white d-flex align-items-center rounded-2 p-2"
+            class="nav-link text-white d-flex align-items-center gap-2 rounded-2 p-2"
           >
-            <lucide-icon name="layout-dashboard" size="18" class="me-2"></lucide-icon>
-            <span>Overview</span>
+            <lucide-icon [name]="link.icon" size="18" />
+            <span>{{ link.label | t }}</span>
           </a>
         </li>
-
-        <li class="nav-item">
-          <a
-            routerLink="orders"
-            routerLinkActive="active-link"
-            class="nav-link text-white d-flex align-items-center rounded-2 p-2"
-          >
-            <lucide-icon name="shopping-cart" size="18" class="me-2"></lucide-icon>
-            <span>Orders</span>
-          </a>
-        </li>
-
-        <li class="nav-item">
-          <a
-            routerLink="products"
-            routerLinkActive="active-link"
-            class="nav-link text-white d-flex align-items-center rounded-2 p-2"
-          >
-            <lucide-icon name="package" size="18" class="me-2"></lucide-icon>
-            <span>Products</span>
-          </a>
-        </li>
-      </ul>
-    </div>
+      }
+    </ul>
   </aside>
 
-  <main class="w-100 bg-light min-vh-100">
+  <main class="w-100 bg-light min-vh-100 overflow-hidden">
     <router-outlet></router-outlet>
   </main>
 </div>

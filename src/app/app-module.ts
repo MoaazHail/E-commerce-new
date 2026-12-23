@@ -1,4 +1,13 @@
-import { NgModule, provideBrowserGlobalErrorListeners } from '@angular/core';
+import {
+  inject,
+  NgModule,
+  provideAppInitializer,
+  provideBrowserGlobalErrorListeners,
+} from '@angular/core';
+import { provideHttpClient, withInterceptors } from '@angular/common/http';
+import { authInterceptor } from './core/interceptors/auth.interceptor';
+import { SettingsService } from './core/services/settings.service';
+import { TranslationService } from './core/i18n/translation.service';
 import { BrowserModule } from '@angular/platform-browser';
 import { AppRoutingModule } from './app-routing-module';
 import { App } from './app';
@@ -7,14 +16,18 @@ import { SharedModule } from './shared/shared-module';
 import { AuthModule } from './core/auth/auth.module';
 import { FeaturesModule } from './features/features-module';
 import { provideToastr } from 'ngx-toastr';
-import { StoreModule } from '@ngrx/store';
 
 @NgModule({
   declarations: [App],
   imports: [BrowserModule, AppRoutingModule, CoreModule, SharedModule, AuthModule, FeaturesModule],
   providers: [
     provideBrowserGlobalErrorListeners(),
-    // For animations ??
+    provideHttpClient(withInterceptors([authInterceptor])),
+    // Apply the saved language (dir / lang / RTL css) and load the global store settings
+    provideAppInitializer(() => {
+      inject(TranslationService);
+      inject(SettingsService).load();
+    }),
     provideToastr({
       timeOut: 3000,
       positionClass: 'toast-top-right',

@@ -9,10 +9,10 @@
             >
               <lucide-angular name="phone" size="20" color="white"></lucide-angular>
             </div>
-            <h5 class="m-0 fw-bold">Call To Us</h5>
+            <h5 class="m-0 fw-bold">{{ 'contact.callUs' | t }}</h5>
           </div>
-          <p class="small mb-2">We are available 24/7, 7 days a week.</p>
-          <p class="small fw-medium">Phone: +8801611112222</p>
+          <p class="small mb-2">{{ 'contact.available' | t }}</p>
+          <p class="small fw-medium">{{ 'address.phone' | t }}: <span dir="ltr">{{ settings.settings().contact.phone }}</span></p>
         </div>
 
         <hr class="my-4 text-muted opacity-25" />
@@ -22,13 +22,13 @@
             <div
               class="icon-box bg-danger rounded-circle d-flex align-items-center justify-content-center"
             >
-              <!-- <lucide-angular name="mail" size="20" color="white"></lucide-angular> -->
+              <lucide-icon name="mail" size="20" color="white" />
             </div>
-            <h5 class="m-0 fw-bold">Write To Us</h5>
+            <h5 class="m-0 fw-bold">{{ 'contact.writeUs' | t }}</h5>
           </div>
-          <p class="small mb-3">Fill out our form and we will contact you within 24 hours.</p>
-          <p class="small mb-2">Emails: customer&#64;exclusive.com</p>
-          <p class="small fw-medium">Emails: support&#64;exclusive.com</p>
+          <p class="small mb-3">{{ 'contact.formHint' | t }}</p>
+          <p class="small mb-2">{{ 'contact.emails' | t }}: {{ settings.settings().contact.email }}</p>
+          <p class="small fw-medium">{{ 'contact.emails' | t }}: {{ settings.settings().contact.supportEmail }}</p>
         </div>
       </div>
     </div>
@@ -41,7 +41,7 @@
               <input
                 type="text"
                 class="form-control bg-light border-0 py-3 px-3"
-                placeholder="Your Name *"
+                [placeholder]="'contact.name' | t"
                 required
               />
             </div>
@@ -49,7 +49,7 @@
               <input
                 type="email"
                 class="form-control bg-light border-0 py-3 px-3"
-                placeholder="Your Email *"
+                [placeholder]="'contact.email' | t"
                 required
               />
             </div>
@@ -57,7 +57,7 @@
               <input
                 type="tel"
                 class="form-control bg-light border-0 py-3 px-3"
-                placeholder="Your Phone *"
+                [placeholder]="'contact.phone' | t"
                 required
               />
             </div>
@@ -67,13 +67,13 @@
             <textarea
               class="form-control bg-light border-0 py-3 px-3"
               rows="8"
-              placeholder="Your Message"
+              [placeholder]="'contact.message' | t"
             ></textarea>
           </div>
 
-          <div class="text-end">
+          <div class="text-end" dir="auto">
             <button type="submit" class="btn btn-danger px-5 py-3 rounded-1 fw-medium border-0">
-              Send Message
+              {{ 'contact.send' | t }}
             </button>
           </div>
         </form>

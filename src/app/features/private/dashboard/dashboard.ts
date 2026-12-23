@@ -1,53 +1,11 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
-import { ORDERS_INFO, STATUS_STORE } from '../../../lib/constants/dashboard.constants';
-import {
-  ApexAxisChartSeries,
-  ApexChart,
-  ApexDataLabels,
-  ApexStroke,
-  ApexTitleSubtitle,
-  ApexTooltip,
-  ApexXAxis,
-  ApexYAxis,
-} from 'ng-apexcharts';
-import { OrdersInfo, StatusStore } from '../../../lib/types/dashboard';
-import { MyOrder } from '../../../lib/types/order';
-import { OrderService } from '../../../core/services/order.service';
-import { DashboardOrder } from '../../../lib/types/dashboard/order';
-
-export type ChartOptions = {
-  series: ApexAxisChartSeries;
-  chart: ApexChart;
-  xaxis: ApexXAxis;
-  stroke: ApexStroke;
-  dataLabels: ApexDataLabels;
-  yaxis: ApexYAxis;
-  title: ApexTitleSubtitle;
-  tooltip: ApexTooltip;
-  colors: string[];
-};
-const values: ApexAxisChartSeries = [
-  {
-    name: 'cat-1',
-    data: [44],
-  },
-  {
-    name: 'cat-2',
-    data: [17],
-  },
-  {
-    name: 'cat-3',
-    data: [21],
-  },
-  {
-    name: 'cat-4',
-    data: [15],
-  },
-  {
-    name: 'cat-5',
-    data: [10],
-  },
-];
+import { Component, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
+import { catchError, combineLatest, of, switchMap, tap } from 'rxjs';
+import { AnalyticsService } from '../../../core/services/analytics.service';
+import { TranslationService } from '../../../core/i18n/translation.service';
+import { AnalyticsOverview, AnalyticsRange } from '../../../lib/types/analytics';
+import { formatPrice } from '../../../shared/pipes/price.pipe';
+import { categoryChart, CHART_COLORS, statusChart, trendChart, TrendMetric } from './dashboard.charts';
 
 @Component({
   selector: 'app-dashboard',
@@ -55,105 +13,138 @@ const values: ApexAxisChartSeries = [
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.css',
 })
-export class Dashboard implements OnInit {
-  // ----- Injectable -----
-  private orderService = inject(OrderService);
-  // Signals
-  public revenueChartOptions: Partial<ChartOptions>;
-  public ordersChartOptions: Partial<ChartOptions>;
-  public pieChartOptions: Partial<ChartOptions>;
-  public orders = signal<DashboardOrder[] | null>(null);
+export class Dashboard {
+  private _analytics = inject(AnalyticsService);
+  private _i18n = inject(TranslationService);
 
-  readonly statueStore = signal<StatusStore[]>(STATUS_STORE);
+  readonly ranges: AnalyticsRange[] = [7, 30, 90, 365];
+  readonly colors = CHART_COLORS;
+
+  // ----- Filters -----
+  readonly range = signal<AnalyticsRange>(30);
+  /** null = let the API pick (store currency, or the most used one) */
+  readonly currency = signal<string | null>(null);
+  readonly metric = signal<TrendMetric>('revenue');
+  private readonly _reload = signal(0);
+
+  // ----- Data -----
+  readonly data = signal<AnalyticsOverview | null>(null);
+  readonly isLoading = signal(true);
+  readonly hasError = signal(false);
 
   constructor() {
-    this.revenueChartOptions = {
-      series: [
-        {
-          name: 'revenue',
-          data: [4000, 3000, 5000, 4800, 6000, 5500],
-        },
-      ],
-      chart: {
-        height: 350,
-        type: 'line', // Use 'area' if you want a color fill under the line
-        toolbar: { show: false },
-      },
-      colors: ['#3b82f6'], // That nice blue from your screenshot
-      stroke: {
-        width: 3,
-        curve: 'smooth', // This makes the line curved
-      },
-      dataLabels: { enabled: false },
-      xaxis: {
-        categories: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'],
-      },
-      tooltip: {
-        shared: true,
-        intersect: false,
-        y: {
-          formatter: (val) => `revenue : ${val}`,
-        },
-      },
-    };
-
-    this.ordersChartOptions = {
-      series: [
-        {
-          name: 'orders',
-          data: [4000, 3000, 5000, 4800, 6000, 5500],
-        },
-      ],
-      chart: {
-        height: 350,
-        type: 'bar', // Use 'area' if you want a color fill under the line
-        toolbar: { show: false },
-      },
-      colors: ['#3b82f6'], // That nice blue from your screenshot
-      stroke: {
-        width: 3,
-        curve: 'smooth', // This makes the line curved
-      },
-      dataLabels: { enabled: false },
-      xaxis: {
-        categories: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'],
-      },
-      tooltip: {
-        shared: true,
-        intersect: false,
-        y: {
-          formatter: (val) => `revenue : ${val}`,
-        },
-      },
-    };
-
-    this.pieChartOptions = {
-      series: values, // The percentages or values
-      chart: {
-        type: 'pie', // Change this to "donut" if you want a hole in the middle
-        height: 350,
-      },
-      colors: ['#3b82f6', '#8b5cf6', '#f43f5e', '#fbbf24', '#10b981'], // Match your colors
-      dataLabels: {
-        enabled: true,
-        formatter: (val) => `${val}%`, // Shows the percentage on the slices
-      },
-    };
-  }
-  ngOnInit(): void {
-    this.getAllOrder();
+    combineLatest([toObservable(this.range), toObservable(this.currency), toObservable(this._reload)])
+      .pipe(
+        tap(() => {
+          this.isLoading.set(true);
+          this.hasError.set(false);
+        }),
+        switchMap(([range, currency]) =>
+          this._analytics.overview(range, currency).pipe(
+            catchError(() => {
+              this.hasError.set(true);
+              return of(null);
+            }),
+          ),
+        ),
+        takeUntilDestroyed(),
+      )
+      .subscribe((data) => {
+        if (data) this.data.set(data);
+        this.isLoading.set(false);
+      });
   }
 
-  getAllOrder() {
-    this.orderService.getAllOrder().subscribe({
-      next: (payload) => {
-        console.log(payload.data.orders);
-        this.orders.set(payload.data.orders);
-        console.log(this.orders());
-      },
-      error: (err) => {
-        console.log(err.error.message);
-      },
+  // ----- Derived values -----
+  private readonly _ctx = computed(() => {
+    this._i18n.lang(); // rebuild charts when the language changes
+    const currency = this.data()?.currency ?? '';
+    return {
+      t: (key: string) => this._i18n.t(key),
+      money: (value: number) => formatPrice(value, currency),
+      locale: this._i18n.lang() === 'ar' ? 'ar-EG' : 'en-US',
+      rtl: this._i18n.isRtl(),
+    };
+  });
+
+  readonly trend = computed(() => {
+    const data = this.data();
+    return data ? trendChart(data, this.metric(), this._ctx()) : null;
+  });
+  readonly status = computed(() => {
+    const data = this.data();
+    return data ? statusChart(data, this._ctx()) : null;
+  });
+  readonly categories = computed(() => {
+    const data = this.data();
+    return data?.categories.length ? categoryChart(data, this._ctx()) : null;
+  });
+
+  readonly hasSales = computed(() => (this.data()?.kpis.orders.value ?? 0) > 0);
+  readonly totalStatus = computed(() => {
+    const s = this.data()?.status;
+    return s ? s.delivered + s.processing : 0;
+  });
+  readonly fulfillmentRate = computed(() => {
+    const total = this.totalStatus();
+    return total ? Math.round(((this.data()?.status.delivered ?? 0) / total) * 100) : 0;
+  });
+  readonly paymentTotal = computed(() => this.data()?.payments.reduce((s, p) => s + p.orders, 0) ?? 0);
+  readonly topProductMax = computed(() => Math.max(1, ...(this.data()?.topProducts.map((p) => p.quantity) ?? [1])));
+  /** Shown when the figures are not in the store currency (orders kept in an old currency). */
+  readonly showCurrencyNote = computed(() => {
+    const data = this.data();
+    return !!data && data.currency !== data.storeCurrency;
+  });
+  readonly currencyOptions = computed(() => {
+    const data = this.data();
+    if (!data) return [];
+    const codes = new Set([data.storeCurrency, ...data.currencies.map((c) => c.code)]);
+    return [...codes];
+  });
+
+  // ----- Actions -----
+  setRange(range: AnalyticsRange) {
+    this.range.set(range);
+  }
+
+  setCurrency(code: string) {
+    this.currency.set(code);
+  }
+
+  refresh() {
+    this._reload.update((n) => n + 1);
+  }
+
+  money(value: number): string {
+    return formatPrice(value, this.data()?.currency ?? '');
+  }
+
+  date(iso: string): string {
+    return new Date(iso).toLocaleString(this._ctx().locale, {
+      day: 'numeric',
+      month: 'short',
+      hour: '2-digit',
+      minute: '2-digit',
     });
+  }
+
+  percent(part: number, total: number): number {
+    return total ? Math.round((part / total) * 100) : 0;
+  }
+
+  customerName(order: AnalyticsOverview['recentOrders'][number]): string {
+    const name = order.user?.nameDetails;
+    const full = name ? `${name.firstName ?? ''} ${name.lastName ?? ''}`.trim() : '';
+    return full || order.user?.email || this._i18n.t('dashboard.overview.deletedUser');
+  }
+
+  initials(order: AnalyticsOverview['recentOrders'][number]): string {
+    return this.customerName(order)
+      .split(/[\s@.]+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((part) => part.charAt(0).toUpperCase())
+      .join('');
   }
 }

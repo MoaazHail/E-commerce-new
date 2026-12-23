@@ -1,0 +1,213 @@
+<header class="bg-white shadow-sm p-3 mb-4">
+  <h1 class="h3 mb-0">{{ 'dashboard.settings.title' | t }}</h1>
+  <p class="text-gray mb-0 mt-1">{{ 'dashboard.settings.subtitle' | t }}</p>
+</header>
+
+<form [formGroup]="form" (ngSubmit)="save()" class="m-4" novalidate>
+  <div class="row g-4">
+    <!-- General -->
+    <div class="col-xl-6">
+      <section class="settings-card bg-white border rounded-4 shadow-sm p-4 h-100">
+        <h2 class="h5 fw-bold d-flex align-items-center gap-2 mb-4">
+          <lucide-icon name="store" size="20" class="text-success" /> {{ 'dashboard.settings.general' | t }}
+        </h2>
+        <div class="row g-3">
+          <div class="col-md-8">
+            <label class="form-label small fw-semibold input-label-required" for="s-name">{{ 'dashboard.settings.storeName' | t }}</label>
+            <input id="s-name" class="form-control" formControlName="storeName" [class.is-invalid]="invalid('storeName')" />
+            <div class="invalid-feedback">{{ 'common.required' | t }}</div>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label small fw-semibold input-label-required" for="s-currency">{{ 'dashboard.settings.currency' | t }}</label>
+            <input id="s-currency" class="form-control" formControlName="currency" placeholder="$" [class.is-invalid]="invalid('currency')" />
+            <div class="invalid-feedback">{{ 'common.required' | t }}</div>
+          </div>
+          <!-- Currency changed: convert every price -->
+          @if (currencyChanged()) {
+            <div class="col-12">
+              <div class="conversion-panel rounded-3 p-3">
+                <div class="d-flex align-items-start gap-2 mb-2">
+                  <lucide-icon name="triangle-alert" size="18" class="text-warning flex-shrink-0 mt-1" />
+                  <div>
+                    <div class="fw-semibold">
+                      {{ 'dashboard.settings.currencyChanged' | t: { from: oldCurrency(), to: newCurrency() } }}
+                    </div>
+                    <small class="text-secondary">{{ 'dashboard.settings.currencyChangedHint' | t: { from: oldCurrency() } }}</small>
+                  </div>
+                </div>
+
+                <div class="form-check form-switch mb-2">
+                  <input
+                    id="s-convert"
+                    type="checkbox"
+                    class="form-check-input"
+                    role="switch"
+                    [checked]="convertPrices()"
+                    (change)="convertPrices.set($any($event.target).checked)"
+                  />
+                  <label class="form-check-label small fw-semibold" for="s-convert">
+                    {{ 'dashboard.settings.convertPrices' | t }}
+                  </label>
+                </div>
+
+                @if (convertPrices()) {
+                  <label class="form-label small fw-semibold input-label-required" for="s-rate">
+                    {{ 'dashboard.settings.exchangeRate' | t }}
+                  </label>
+                  <div class="input-group rate-group" dir="ltr">
+                    <span class="input-group-text">1 {{ newCurrency() }} =</span>
+                    <input
+                      id="s-rate"
+                      type="number"
+                      min="0"
+                      step="any"
+                      class="form-control"
+                      placeholder="54.77"
+                      [formControl]="rateControl"
+                      [class.is-invalid]="rateInvalid()"
+                    />
+                    <span class="input-group-text">{{ oldCurrency() }}</span>
+                  </div>
+                  @if (rateInvalid()) {
+                    <small class="text-danger d-block mt-1">{{ 'dashboard.settings.rateRequired' | t }}</small>
+                  }
+
+                  @if (preview(); as p) {
+                    <ul class="small mb-0 mt-2 ps-3 text-secondary">
+                      <li>{{ 'dashboard.settings.previewProduct' | t: { from: p.from, to: p.to } }}</li>
+                      <li>{{ 'dashboard.settings.previewShipping' | t: { fee: p.shippingFee, free: p.freeShipping } }}</li>
+                      <li>{{ 'dashboard.settings.previewOrders' | t }}</li>
+                    </ul>
+                  }
+                } @else {
+                  <small class="text-secondary d-block">{{ 'dashboard.settings.symbolOnlyHint' | t }}</small>
+                }
+              </div>
+            </div>
+          }
+          <div class="col-12">
+            <label class="form-label small fw-semibold" for="s-lang">{{ 'dashboard.settings.defaultLanguage' | t }}</label>
+            <select id="s-lang" class="form-select" formControlName="defaultLanguage">
+              <option value="en">English</option>
+              <option value="ar">العربية</option>
+            </select>
+            <small class="text-secondary">{{ 'dashboard.settings.defaultLanguageHint' | t }}</small>
+          </div>
+          <div class="col-12" formGroupName="announcement">
+            <label class="form-label small fw-semibold d-flex align-items-center gap-1">{{ 'dashboard.settings.announcement' | t }}</label>
+            <input class="form-control mb-2" formControlName="en" dir="ltr" placeholder="English" />
+            <input class="form-control" formControlName="ar" dir="rtl" placeholder="العربية" />
+            <small class="text-secondary">{{ 'dashboard.settings.announcementHint' | t }}</small>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Contact -->
+    <div class="col-xl-6">
+      <section class="settings-card bg-white border rounded-4 shadow-sm p-4 h-100" formGroupName="contact">
+        <h2 class="h5 fw-bold d-flex align-items-center gap-2 mb-4">
+          <lucide-icon name="phone" size="20" class="text-success" /> {{ 'dashboard.settings.contact' | t }}
+        </h2>
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold" for="s-phone">{{ 'address.phone' | t }}</label>
+            <input id="s-phone" class="form-control" formControlName="phone" dir="ltr" />
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold" for="s-email">{{ 'dashboard.settings.email' | t }}</label>
+            <input id="s-email" type="email" class="form-control" formControlName="email" dir="ltr" [class.is-invalid]="invalid('contact.email')" />
+            <div class="invalid-feedback">{{ 'common.invalidEmail' | t }}</div>
+          </div>
+          <div class="col-12">
+            <label class="form-label small fw-semibold" for="s-support">{{ 'dashboard.settings.supportEmail' | t }}</label>
+            <input id="s-support" type="email" class="form-control" formControlName="supportEmail" dir="ltr" [class.is-invalid]="invalid('contact.supportEmail')" />
+            <div class="invalid-feedback">{{ 'common.invalidEmail' | t }}</div>
+          </div>
+          <div class="col-12" formGroupName="address">
+            <label class="form-label small fw-semibold">{{ 'dashboard.settings.address' | t }}</label>
+            <input class="form-control mb-2" formControlName="en" dir="ltr" placeholder="English" />
+            <input class="form-control" formControlName="ar" dir="rtl" placeholder="العربية" />
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Shipping -->
+    <div class="col-xl-6">
+      <section class="settings-card bg-white border rounded-4 shadow-sm p-4 h-100">
+        <h2 class="h5 fw-bold d-flex align-items-center gap-2 mb-4">
+          <lucide-icon name="truck" size="20" class="text-success" /> {{ 'dashboard.settings.shipping' | t }}
+        </h2>
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold input-label-required" for="s-fee">{{ 'dashboard.settings.shippingFee' | t }}</label>
+            <input id="s-fee" type="number" min="0" step="0.01" class="form-control" formControlName="shippingFee" [class.is-invalid]="invalid('shippingFee')" />
+            <div class="invalid-feedback">{{ 'productForm.notNegative' | t }}</div>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold input-label-required" for="s-free">{{ 'dashboard.settings.freeShipping' | t }}</label>
+            <input id="s-free" type="number" min="0" step="0.01" class="form-control" formControlName="freeShippingThreshold" [class.is-invalid]="invalid('freeShippingThreshold')" />
+            <div class="invalid-feedback">{{ 'productForm.notNegative' | t }}</div>
+          </div>
+          <div class="col-12">
+            <small class="text-secondary">{{ 'dashboard.settings.freeShippingHint' | t }}</small>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Social -->
+    <div class="col-xl-6">
+      <section class="settings-card bg-white border rounded-4 shadow-sm p-4 h-100" formGroupName="social">
+        <h2 class="h5 fw-bold d-flex align-items-center gap-2 mb-4">
+          <lucide-icon name="globe" size="20" class="text-success" /> {{ 'dashboard.settings.social' | t }}
+        </h2>
+        <div class="d-grid gap-3">
+          @for (network of ['facebook', 'instagram', 'twitter']; track network) {
+            <div class="input-group">
+              <span class="input-group-text bg-light"><lucide-icon [name]="network" size="16" /></span>
+              <input
+                class="form-control"
+                dir="ltr"
+                placeholder="https://..."
+                [formControlName]="network"
+                [class.is-invalid]="invalid('social.' + network)"
+                [attr.aria-label]="network"
+              />
+              <div class="invalid-feedback">{{ 'productForm.urlInvalid' | t }}</div>
+            </div>
+          }
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- Actions -->
+  <div class="d-flex justify-content-end gap-2 mt-4">
+    <button type="button" class="btn btn-light" [disabled]="isSaving() || form.pristine" (click)="reset()">
+      {{ 'common.reset' | t }}
+    </button>
+    <button type="submit" class="btn btn-success d-flex align-items-center gap-2" [disabled]="isSaving()">
+      @if (isSaving()) {
+        <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+      } @else {
+        <lucide-icon name="save" size="18" />
+      }
+      {{ 'common.saveChanges' | t }}
+    </button>
+  </div>
+</form>
+
+@if (showConvertConfirm()) {
+  <app-confirm-dialog
+    variant="warning"
+    title="dashboard.settings.convertConfirmTitle"
+    message="dashboard.settings.convertConfirmMessage"
+    [messageParams]="{ from: oldCurrency(), to: newCurrency(), rate: rate() }"
+    confirmText="dashboard.settings.convertConfirm"
+    [loading]="isSaving()"
+    (confirmed)="confirmConversion()"
+    (cancelled)="showConvertConfirm.set(false)"
+  />
+}

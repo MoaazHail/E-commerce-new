@@ -1,0 +1,98 @@
+<h2 class="h5 fw-bold mb-1">{{ 'profile.email.title' | t }}</h2>
+<p class="text-secondary small mb-4">{{ 'profile.email.subtitle' | t }}</p>
+
+<div class="border rounded-3 p-3 mb-4 d-flex align-items-center gap-3 bg-light">
+  <lucide-icon name="mail" size="20" class="text-success" />
+  <div>
+    <small class="text-secondary d-block">{{ 'profile.email.current' | t }}</small>
+    <span class="fw-semibold" dir="ltr">{{ auth.currentUser()?.email }}</span>
+  </div>
+</div>
+
+@if (step() === 'request') {
+  <form [formGroup]="form" (ngSubmit)="sendCode()" novalidate class="email-form">
+    <div class="mb-3">
+      <label class="form-label small fw-semibold input-label-required" for="ec-email">{{ 'profile.email.new' | t }}</label>
+      <input
+        id="ec-email"
+        type="email"
+        dir="ltr"
+        class="form-control"
+        autocomplete="email"
+        formControlName="newEmail"
+        [class.is-invalid]="hasError('newEmail') || hasError('newEmail', 'email')"
+      />
+      <div class="invalid-feedback">{{ (hasError('newEmail') ? 'auth.emailRequired' : 'common.invalidEmail') | t }}</div>
+    </div>
+
+    <div class="mb-3">
+      <label class="form-label small fw-semibold input-label-required" for="ec-password">{{ 'profile.email.confirmPassword' | t }}</label>
+      <div class="position-relative">
+        <input
+          id="ec-password"
+          class="form-control pe-5"
+          autocomplete="current-password"
+          [type]="showPassword() ? 'text' : 'password'"
+          formControlName="password"
+          [class.is-invalid]="hasError('password')"
+        />
+        <button
+          type="button"
+          class="btn btn-sm position-absolute top-50 end-0 translate-middle-y me-1"
+          [attr.aria-label]="'profile.togglePassword' | t"
+          (click)="showPassword.set(!showPassword())"
+        >
+          <lucide-icon [name]="showPassword() ? 'eye' : 'eye-off'" size="16" />
+        </button>
+      </div>
+      @if (hasError('password')) {
+        <small class="text-danger">{{ 'auth.passwordRequired' | t }}</small>
+      }
+    </div>
+
+    <div class="d-flex justify-content-end">
+      <button type="submit" class="btn btn-success d-flex align-items-center gap-2" [disabled]="sending()">
+        @if (sending()) {
+          <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+        } @else {
+          <lucide-icon name="send" size="16" class="flip-rtl" />
+        }
+        {{ 'profile.email.sendCode' | t }}
+      </button>
+    </div>
+  </form>
+} @else {
+  <div class="text-center py-2">
+    <span class="rounded-circle bg-success-subtle text-success d-inline-flex align-items-center justify-content-center mb-3" style="width: 64px; height: 64px">
+      <lucide-icon name="shield-check" size="32" />
+    </span>
+    <h3 class="h6 fw-bold">{{ 'profile.email.enterCode' | t }}</h3>
+    <p class="text-secondary small mb-4">
+      {{ 'profile.email.codeSentTo' | t }} <strong dir="ltr">{{ pendingEmail() }}</strong>
+    </p>
+
+    <app-otp-input [(value)]="code" [invalid]="!!codeError()" [disabled]="verifying()" (completed)="verify()" />
+
+    @if (codeError()) {
+      <small class="text-danger d-block mt-2">{{ codeError()! | t }}</small>
+    }
+
+    <button type="button" class="btn btn-success mt-4 px-5 d-inline-flex align-items-center gap-2" [disabled]="!canVerify()" (click)="verify()">
+      @if (verifying()) {
+        <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+      }
+      {{ 'profile.email.verify' | t }}
+    </button>
+
+    <div class="d-flex justify-content-center gap-3 mt-3 small">
+      @if (resendIn() > 0) {
+        <span class="text-secondary">{{ 'profile.email.resendIn' | t: { seconds: resendIn() } }}</span>
+      } @else {
+        <button type="button" class="btn btn-link btn-sm p-0 text-success" [disabled]="sending()" (click)="resend()">
+          {{ 'profile.email.resend' | t }}
+        </button>
+      }
+      <button type="button" class="btn btn-link btn-sm p-0 text-danger" (click)="cancel()">{{ 'common.cancel' | t }}</button>
+    </div>
+  </div>
+}

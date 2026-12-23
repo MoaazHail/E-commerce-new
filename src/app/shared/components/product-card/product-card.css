@@ -1,0 +1,28 @@
+:host {
+  display: block;
+  height: 100%;
+}
+
+.product-img {
+  height: 180px;
+  object-fit: contain;
+}
+
+.is-filled ::ng-deep svg {
+  fill: currentColor;
+}
+
+/* On touch screens the hover-only buttons are always visible */
+@media (hover: none) {
+  .action-buttons-group {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
+
+@media (max-width: 767.98px) {
+  .add-to-cart-btn-desktop {
+    position: static !important;
+    margin-top: 0.5rem;
+  }
+}

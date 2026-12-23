@@ -1,0 +1,16 @@
+.search-input-group {
+  background-color: #f5f5f5;
+  border: 1px solid transparent;
+  transition: border-color 0.2s ease;
+}
+
+.search-input-group:focus-within {
+  border-color: #198754;
+  background-color: #fff;
+}
+
+.search-dropdown {
+  z-index: 1060;
+  max-height: 360px;
+  overflow-y: auto;
+}

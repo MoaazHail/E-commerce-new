@@ -3,7 +3,7 @@ import { FormControl, FormGroup, Validators } from '@angular/forms';
 import { AuthService } from '../../services/auth.service';
 import { Router } from '@angular/router';
 import { finalize } from 'rxjs';
-import { ToastrService } from 'ngx-toastr';
+import { NotifyService } from '../../services/notify.service';
 
 @Component({
   selector: 'app-forgot-password',
@@ -15,7 +15,7 @@ export class ForgotPassword {
   // Injectable
   // private _authService = inject(AuthService);
   // private _router = inject(Router);
-  private _toaster = inject(ToastrService);
+  private _toaster = inject(NotifyService);
 
   // Signals
   public apiError = signal<string>('');
@@ -48,9 +48,8 @@ export class ForgotPassword {
 
     // Set Time Out
     setTimeout(() => {
-      console.log(this.forgotPasswordForm.value);
       this.isLoading.set(false);
-      this._toaster.success(`OTP secret is sending!`, 'Success');
+      this._toaster.success('auth.forgot.sent');
     }, 3000);
   }
 }

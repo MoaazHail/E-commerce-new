@@ -1,0 +1,112 @@
+.currency-select {
+  width: auto;
+  min-width: 80px;
+}
+
+.panel {
+  min-width: 0;
+}
+
+.is-refreshing {
+  opacity: 0.6;
+  transition: opacity 0.2s ease;
+}
+
+.chart-skeleton {
+  height: 260px;
+}
+.chart-skeleton .placeholder {
+  display: block;
+}
+
+.spin {
+  animation: spin 0.9s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.legend-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  flex-shrink: 0;
+}
+.pct {
+  min-width: 2.6rem;
+  text-align: end;
+}
+
+.thumb {
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
+  background-color: #f5f5f5;
+  flex-shrink: 0;
+}
+.rank {
+  width: 1rem;
+  text-align: center;
+}
+.min-w-0 {
+  min-width: 0;
+}
+
+.progress {
+  height: 6px;
+  background-color: #eef0f2;
+}
+.progress-bar {
+  background-color: #2a78d6;
+  border-radius: 4px;
+}
+.progress-thin {
+  height: 8px;
+}
+
+.mini-stat {
+  background-color: #f8f9fa;
+}
+
+.avatar {
+  width: 34px;
+  height: 34px;
+  background-color: #e8f1fc;
+  color: #2a78d6;
+  font-size: 0.75rem;
+  flex-shrink: 0;
+}
+.order-id {
+  font-size: 0.75rem;
+}
+
+.status-pill,
+.stock-pill {
+  padding: 2px 10px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.status-pill[data-status='delivered'] {
+  background: #e6f5ec;
+  color: #146c43;
+}
+.status-pill[data-status='processing'] {
+  background: #fff4d6;
+  color: #8a5a00;
+}
+.stock-pill[data-level='low'] {
+  background: #fff4d6;
+  color: #8a5a00;
+}
+.stock-pill[data-level='out'] {
+  background: #fbe9e9;
+  color: #b02a37;
+}
+
+/* Apex tooltip / labels inherit the page font */
+:host ::ng-deep .apexcharts-tooltip {
+  font-family: inherit;
+}

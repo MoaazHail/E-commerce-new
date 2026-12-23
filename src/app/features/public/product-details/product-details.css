@@ -1,0 +1,16 @@
+.details-image {
+  min-height: 360px;
+}
+
+.details-image img {
+  max-height: 420px;
+  object-fit: contain;
+}
+
+.quantity-group {
+  width: 140px;
+}
+
+.is-filled ::ng-deep svg {
+  fill: currentColor;
+}

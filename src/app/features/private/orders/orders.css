@@ -1,0 +1,9 @@
+.toolbar-search {
+  flex: 1 1 280px;
+  max-width: 420px;
+}
+
+.export-option {
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}

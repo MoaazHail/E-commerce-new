@@ -2,6 +2,7 @@ export interface Categories {
   _id: string;
   name: string;
   slog: string;
+  image?: string;
   deletedAt: null;
   createdAt: string;
   updatedAt: string;

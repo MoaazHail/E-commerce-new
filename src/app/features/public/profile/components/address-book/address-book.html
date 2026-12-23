@@ -1,0 +1,86 @@
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+  <div>
+    <h2 class="h5 fw-bold mb-1">{{ 'profile.addresses.title' | t }}</h2>
+    <p class="text-secondary small mb-0">{{ 'profile.addresses.subtitle' | t: { max: max } }}</p>
+  </div>
+  <button type="button" class="btn btn-success d-flex align-items-center gap-2" [disabled]="!canAdd()" (click)="openAdd()">
+    <lucide-icon name="plus" size="18" /> {{ 'profile.addresses.add' | t }}
+  </button>
+</div>
+
+@if (profile.isLoadingAddresses() && !profile.addresses().length) {
+  <app-skeleton />
+} @else {
+  <div class="row g-3">
+    @for (address of profile.addresses(); track address._id) {
+      <div class="col-md-6">
+        <div class="address-card border rounded-3 p-3 h-100 d-flex flex-column" [class.border-success]="address.isDefault">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <span class="fw-semibold d-flex align-items-center gap-2">
+              <lucide-icon name="map-pin" size="16" class="text-success" />
+              {{ address.label || ('profile.addresses.untitled' | t) }}
+            </span>
+            @if (address.isDefault) {
+              <span class="badge text-bg-success">{{ 'profile.addresses.default' | t }}</span>
+            }
+          </div>
+
+          <p class="mb-1">{{ address.details }}</p>
+          <p class="mb-1 text-secondary small">{{ address.city }} · {{ address.postalCode }}</p>
+          <p class="mb-3 text-secondary small" dir="ltr">{{ address.phone }}</p>
+
+          <div class="d-flex flex-wrap gap-2 mt-auto">
+            @if (!address.isDefault) {
+              <button type="button" class="btn btn-sm btn-outline-success d-flex align-items-center gap-1" [disabled]="saving()" (click)="makeDefault(address)">
+                <lucide-icon name="star" size="14" /> {{ 'profile.addresses.setDefault' | t }}
+              </button>
+            }
+            <button type="button" class="btn btn-sm btn-light d-flex align-items-center gap-1" (click)="openEdit(address)">
+              <lucide-icon name="pencil" size="14" /> {{ 'common.edit' | t }}
+            </button>
+            <button type="button" class="btn btn-sm btn-light text-danger d-flex align-items-center gap-1" (click)="openDelete(address)">
+              <lucide-icon name="trash-2" size="14" /> {{ 'common.delete' | t }}
+            </button>
+          </div>
+        </div>
+      </div>
+    } @empty {
+      <div class="col-12">
+        <div class="text-center border rounded-3 py-5 px-3">
+          <lucide-icon name="map-pin" size="40" class="text-secondary mb-2" />
+          <p class="text-secondary mb-3">{{ 'profile.addresses.empty' | t }}</p>
+          <button type="button" class="btn btn-success" (click)="openAdd()">{{ 'profile.addresses.add' | t }}</button>
+        </div>
+      </div>
+    }
+  </div>
+}
+
+@let m = modal();
+@if (m.type === 'form') {
+  <app-modal
+    [title]="m.address ? 'profile.addresses.editTitle' : 'profile.addresses.addTitle'"
+    icon="map-pin"
+    [closeOnBackdrop]="!saving()"
+    (closed)="close()"
+  >
+    <app-address-form
+      [address]="m.address"
+      [saving]="saving()"
+      submitText="common.save"
+      (submitted)="save(m.address, $event)"
+      (cancelled)="close()"
+    />
+  </app-modal>
+}
+@if (m.type === 'delete') {
+  <app-confirm-dialog
+    variant="danger"
+    title="profile.addresses.deleteTitle"
+    message="profile.addresses.deleteMessage"
+    confirmText="common.delete"
+    [loading]="saving()"
+    (confirmed)="remove(m.address)"
+    (cancelled)="close()"
+  />
+}

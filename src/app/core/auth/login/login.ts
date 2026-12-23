@@ -3,7 +3,7 @@ import { FormControl, FormGroup, Validators } from '@angular/forms';
 import { AuthService } from '../../services/auth.service';
 import { ActivatedRoute } from '@angular/router';
 import { finalize } from 'rxjs';
-import { ToastrService } from 'ngx-toastr';
+import { NotifyService } from '../../services/notify.service';
 
 @Component({
   selector: 'app-login',
@@ -16,7 +16,7 @@ export class Login {
   private _authService = inject(AuthService);
   private _route = inject(ActivatedRoute);
 
-  private _toaster = inject(ToastrService);
+  private _toaster = inject(NotifyService);
 
   // Signals
   public apiError = signal<string>('');
@@ -40,17 +40,16 @@ export class Login {
       .pipe(finalize(() => this.isLoading.set(false)))
       .subscribe({
         next: (payload) => {
-          console.log(payload);
 
-          this._toaster.success(`Login successfully!`, 'Success');
+          this._toaster.success('auth.login.success');
           this._authService.handleLoginSuccess(
             payload.token,
-            payload.user,
+            payload.user ?? payload.data?.user,
             this._route.snapshot.queryParamMap.get('callback'),
           );
         },
         error: (err) => {
-          this._toaster.error(`An error occurred!`, 'Error');
+          this._toaster.apiError(err);
           this.apiError.set(err?.error?.message || 'An error occurred');
         },
       });
