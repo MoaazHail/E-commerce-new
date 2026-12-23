@@ -1,0 +1,28 @@
+.modal-icon {
+  width: 36px;
+  height: 36px;
+}
+
+.modal-footer:empty {
+  display: none;
+}
+
+/*
+ * The footer buttons are projected by the parent (<div modal-footer>), so they don't carry
+ * this component's style scope -> ::ng-deep is needed to reach them.
+ * All action buttons of every modal sit on one line, aligned to the end.
+ */
+.modal-footer > ::ng-deep [modal-footer] {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  width: 100%;
+  margin: 0;
+}
+
+.modal-footer > ::ng-deep [modal-footer] > .btn {
+  margin: 0;
+  white-space: nowrap;
+}

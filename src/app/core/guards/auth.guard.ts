@@ -1,43 +1,37 @@
 import { inject } from '@angular/core';
-import {
-  ActivatedRouteSnapshot,
-  CanActivateFn,
-  Router,
-  RouterStateSnapshot,
-} from '@angular/router';
+import { CanActivateFn, Router } from '@angular/router';
 import { AuthService } from '../services/auth.service';
-import { ToastrService } from 'ngx-toastr';
+import { NotifyService } from '../services/notify.service';
 
-export const userGuard: CanActivateFn = (
-  route: ActivatedRouteSnapshot,
-  state: RouterStateSnapshot,
-) => {
-  const toastrService = inject(ToastrService);
-  const authService = inject(AuthService);
-  if (!authService.isAuthenticated()) {
-    toastrService.error('Access Denied: Users Only', 'Restricted Area');
-  }
-  return authService.isAuthenticated();
-};
-
-export const adminGuard: CanActivateFn = (
-  route: ActivatedRouteSnapshot,
-  state: RouterStateSnapshot,
-) => {
-  const toastrService = inject(ToastrService);
-
+/** Logged-in users only. Guests are sent to login and come back after signing in. */
+export const userGuard: CanActivateFn = (_route, state) => {
   const authService = inject(AuthService);
   const router = inject(Router);
 
-  // Assuming your authService has a user signal or method
-  const user = authService.currentUser(); // Adjust based on your actual signal name
+  if (authService.isAuthenticated()) return true;
 
-  if (user && user.role === 'admin') {
-    return true;
-  }
+  inject(NotifyService).warning('guards.usersOnly');
+  return router.createUrlTree(['/auth/login'], { queryParams: { callback: state.url } });
+};
 
-  // If not admin, show a warning and redirect
-  toastrService.error('Access Denied: Admins Only', 'Restricted Area');
-  router.navigate(['/']);
-  return false;
+/** Admins only. */
+export const adminGuard: CanActivateFn = () => {
+  const authService = inject(AuthService);
+  const router = inject(Router);
+
+  if (authService.isAuthenticated() && authService.isAdmin()) return true;
+
+  inject(NotifyService).error('guards.adminsOnly');
+  return router.createUrlTree(['/']);
+};
+
+/** Guests only (login / register / forgot password). Logged-in users go back home. */
+export const guestGuard: CanActivateFn = () => {
+  const authService = inject(AuthService);
+  const router = inject(Router);
+
+  if (!authService.isAuthenticated()) return true;
+
+  inject(NotifyService).info('guards.alreadyLoggedIn');
+  return router.createUrlTree(['/']);
 };

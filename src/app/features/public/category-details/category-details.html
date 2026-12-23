@@ -1,0 +1,58 @@
+@if (isLoading() && !category()) {
+  <div class="hero-placeholder rounded-4 mb-4 placeholder-glow"><span class="placeholder w-100 h-100"></span></div>
+  <app-skeleton />
+} @else if (notFound()) {
+  <section class="text-center my-5 py-5">
+    <h2 class="fw-bold">{{ 'category.notFound' | t }}</h2>
+    <a routerLink="/" class="btn btn-success mt-3">{{ 'common.backHome' | t }}</a>
+  </section>
+} @else if (category(); as c) {
+  <!-- Hero -->
+  <section
+    class="category-hero rounded-4 overflow-hidden mb-5 d-flex align-items-end"
+    [style.background-image]="'url(' + (c.image | imageUrl: 'assets/about.png') + ')'"
+  >
+    <div class="category-hero-overlay w-100 p-4 p-md-5 text-white">
+      <nav aria-label="breadcrumb">
+        <ol class="breadcrumb mb-2">
+          <li class="breadcrumb-item"><a routerLink="/" class="text-white-50">{{ 'nav.home' | t }}</a></li>
+          <li class="breadcrumb-item text-white" aria-current="page">{{ 'home.category' | t }}</li>
+        </ol>
+      </nav>
+      <h1 class="display-5 fw-bold mb-1">{{ c.name }}</h1>
+      @if (c.slog) {
+        <p class="lead mb-0 text-white-50">{{ c.slog }}</p>
+      }
+    </div>
+  </section>
+
+  <!-- Toolbar -->
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <h2 class="section-title m-0">{{ 'category.productsCount' | t: { count: products().length } }}</h2>
+    <div class="d-flex align-items-center gap-2">
+      <label for="category-sort" class="small text-secondary text-nowrap">{{ 'category.sortBy' | t }}</label>
+      <select
+        id="category-sort"
+        class="form-select form-select-sm"
+        [value]="sort()"
+        (change)="onSortChange($any($event.target).value)"
+      >
+        @for (option of sortOptions; track option) {
+          <option [value]="option">{{ 'category.sort.' + option | t }}</option>
+        }
+      </select>
+    </div>
+  </div>
+
+  <!-- Products -->
+  <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-4">
+    @for (product of sortedProducts(); track product._id) {
+      <div class="col"><app-product-card [product]="product" /></div>
+    } @empty {
+      <div class="col-12 text-center py-5">
+        <img src="assets/no-item.png" alt="" width="220" class="mb-3" />
+        <p class="text-secondary">{{ 'category.empty' | t }}</p>
+      </div>
+    }
+  </div>
+}

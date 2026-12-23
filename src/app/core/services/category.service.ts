@@ -14,7 +14,11 @@ export class CategoryService {
     return this._http.get(this._api);
   }
 
-  getCategoryBySlogan(slog: string): Observable<any> {
-    return this._http.get(`${environment.apiUrl}/products/category/${slog}`);
+  getCategoryById(categoryId: string): Observable<any> {
+    return this._http.get(`${this._api}/${categoryId}`);
+  }
+
+  getProductsByCategory(categoryId: string): Observable<any> {
+    return this._http.get(`${this._api}/${categoryId}/products`);
   }
 }

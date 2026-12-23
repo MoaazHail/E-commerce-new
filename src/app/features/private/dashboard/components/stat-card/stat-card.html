@@ -1,0 +1,35 @@
+<div class="stat-card bg-white border rounded-4 shadow-sm p-3 h-100">
+  <div class="d-flex justify-content-between align-items-start gap-2">
+    <span class="text-secondary small fw-semibold">{{ label() | t }}</span>
+    <span class="stat-icon rounded-3 d-flex align-items-center justify-content-center" [attr.data-tone]="tone()">
+      <lucide-icon [name]="icon()" size="18" />
+    </span>
+  </div>
+
+  @if (loading()) {
+    <span class="placeholder-glow d-block mt-2"><span class="placeholder col-7 rounded-2 stat-placeholder"></span></span>
+    <span class="placeholder-glow d-block mt-2"><span class="placeholder col-4 rounded-2"></span></span>
+  } @else {
+    <div class="stat-value fw-bold mt-1" dir="ltr">{{ value() }}</div>
+
+    @switch (trend()) {
+      @case ('new') {
+        <small class="text-secondary">{{ 'dashboard.overview.noPrevious' | t }}</small>
+      }
+      @case (null) {}
+      @default {
+        <small class="d-flex align-items-center gap-1 flex-wrap">
+          <span
+            class="trend-badge rounded-pill px-2 d-inline-flex align-items-center gap-1"
+            [attr.data-trend]="trend()"
+            dir="ltr"
+          >
+            <lucide-icon [name]="trend() === 'up' ? 'trending-up' : trend() === 'down' ? 'trending-down' : 'minus'" size="13" />
+            {{ changeText() }}
+          </span>
+          <span class="text-secondary">{{ 'dashboard.overview.vsPrevious' | t }}</span>
+        </small>
+      }
+    }
+  }
+</div>

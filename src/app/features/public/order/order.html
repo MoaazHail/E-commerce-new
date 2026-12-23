@@ -1,139 +1,123 @@
-<section class="row">
-  <!-- Order -->
+<section class="row g-4">
   <div class="col-lg-7">
-    @for (order of orders(); track order._id) {
-      <div class="border border-2 mb-4 rounded-3 overflow-hidden">
-        <div class="accordion" [id]="'accordion-' + order._id">
-          <div class="accordion-item">
-            <!-- Header -->
-            <div class="accordion-header" style="background-color: #f0f0f0">
-              <button
-                class="accordion-button collapsed gap-3 p-4"
-                type="button"
-                data-bs-toggle="collapse"
-                [attr.data-bs-target]="'#collapse-' + order._id"
-                aria-expanded="false"
-                [attr.aria-controls]="'collapse-' + order._id"
-                style="background-color: #f0f0f0; color: black"
-              >
-                <h2 class="fs-5">Order</h2>
+    <!-- Header + view switch -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+      <h1 class="section-title m-0">{{ 'orders.myOrders' | t }}</h1>
 
-                <div
-                  class="bg-success rounded-3 p-2"
-                  [class.bg-primary]="order.isDelivered"
-                  [class.bg-warning]="!order.isDelivered"
-                  [class.text-dark]="!order.isDelivered"
-                >
-                  <span>{{ order.isDelivered | delivery }}</span>
-                </div>
-              </button>
-            </div>
-
-            <!-- Body -->
-            <div
-              [id]="'collapse-' + order._id"
-              class="accordion-collapse collapse"
-              [attr.data-bs-parent]="'#accordion-' + order._id"
-            >
-              @for (item of order.cartItems; track item._id) {
-                <div class="accordion-body border border-b">
-                  <div class="row">
-                    <!-- Product Image -->
-                    <div class="col-lg-5">
-                      <img
-                        [src]="item.product.image"
-                        [alt]="item.product.name"
-                        style="width: 100px"
-                      />
-                    </div>
-
-                    <!-- Product Info -->
-                    <div class="col-lg-5 my-auto mx-auto">
-                      <div class="d-flex justify-content-between align-items-center gap-3">
-                        <label class="fw-bold fs-5">{{ item.product.name }}</label>
-                        <!-- Price -->
-                        <span class="text-success fw-bold fs-5">$ {{ item.price | summary }}</span>
-                      </div>
-                      <div class="d-flex justify-content-between align-items-center gap-3">
-                        <label class="fw-bold fs-5"> Quantity: </label>
-                        <span class="fs-5">{{ item.quantity }}</span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              }
-            </div>
-          </div>
-        </div>
-        <div class="bg-success">
-          <div class="d-flex justify-content-between align-item-center text-white p-2 fs-6">
-            <div>
-              <span class="mx-2">Total Price: </span>
-
-              <span> $ {{ order.totalOrderPrice }} </span>
-            </div>
-
-            <span
-              class="text-decoration-underline cursor-pointer"
-              (click)="onShippingAddress(order.shippingAddress)"
-              >shipping Address</span
-            >
-          </div>
-        </div>
+      <div class="btn-group" role="group">
+        <button
+          type="button"
+          class="btn d-flex align-items-center gap-2"
+          [class.btn-warning]="view() === 'processing'"
+          [class.btn-outline-warning]="view() !== 'processing'"
+          [class.text-dark]="view() === 'processing'"
+          (click)="setView('processing')"
+        >
+          <lucide-icon name="clock" size="16" /> {{ 'orders.processingOrders' | t }}
+        </button>
+        <button
+          type="button"
+          class="btn d-flex align-items-center gap-2"
+          [class.btn-success]="view() === 'delivered'"
+          [class.btn-outline-success]="view() !== 'delivered'"
+          (click)="setView('delivered')"
+        >
+          <lucide-icon name="package-check" size="16" /> {{ 'orders.deliveredOrders' | t }}
+        </button>
       </div>
+    </div>
+
+    @if (isLoading() && !orders().length) {
+      <app-skeleton />
+      <app-skeleton />
     }
-    <!-- @if (orders()?.length > 4) {
-      Pagination
-      <nav class="mt-5">
-        <ul class="pagination gap-2 align-items-center justify-content-center">
-          <li class="page-item cursor-pointer" [class.disabled]="currentPage() === 1">
-            <a
-              class="page-link d-flex align-items-center justify-content-center"
-              (click)="changePage(currentPage() - 1)"
-              style="width: 40px; height: 40px"
-            >
-              <lucide-angular name="chevrons-left" size="16"></lucide-angular>
-            </a>
-          </li>
 
-          @for (page of visiblePages(); track page) {
-            <li class="page-item cursor-pointer" [class.active]="currentPage() === page">
-              <a
-                class="page-link d-flex align-items-center justify-content-center"
-                (click)="changePage(page)"
-                style="width: 40px; height: 40px"
-              >
-                {{ page }}
-              </a>
-            </li>
-          }
+    <div [class.opacity-50]="isLoading()">
+      @for (order of orders(); track order._id) {
+        <div
+          class="order-card border border-2 mb-4 rounded-3 overflow-hidden"
+          [class.border-success]="order.isDelivered"
+          [class.border-warning-subtle]="!order.isDelivered"
+        >
+          <div class="accordion" [id]="'accordion-' + order._id">
+            <div class="accordion-item border-0">
+              <!-- Header -->
+              <h2 class="accordion-header">
+                <button
+                  class="accordion-button collapsed gap-3 p-3"
+                  type="button"
+                  data-bs-toggle="collapse"
+                  [attr.data-bs-target]="'#collapse-' + order._id"
+                  aria-expanded="false"
+                  [attr.aria-controls]="'collapse-' + order._id"
+                  [class.order-header-delivered]="order.isDelivered"
+                  [class.order-header-processing]="!order.isDelivered"
+                >
+                  <div class="d-flex flex-column flex-grow-1">
+                    <span class="fw-semibold">{{ 'orders.order' | t }} #{{ order._id.slice(-6) }}</span>
+                    <small class="text-secondary">{{ order.createdAt | date: 'dd/MM/yyyy' }}</small>
+                  </div>
+                  <span
+                    class="badge rounded-pill px-3 py-2 me-2"
+                    [class.text-bg-success]="order.isDelivered"
+                    [class.text-bg-warning]="!order.isDelivered"
+                  >
+                    {{ order.isDelivered | delivery | t }}
+                  </span>
+                </button>
+              </h2>
 
-          <li class="page-item cursor-pointer" [class.disabled]="currentPage() === totalPages()">
-            <a
-              class="page-link d-flex align-items-center justify-content-center"
-              (click)="changePage(currentPage() + 1)"
-              style="width: 40px; height: 40px"
-            >
-              <lucide-icon name="chevrons-right" size="16"></lucide-icon>
-            </a>
-          </li>
-        </ul>
-      </nav>
-    } -->
+              <!-- Items -->
+              <div [id]="'collapse-' + order._id" class="accordion-collapse collapse" [attr.data-bs-parent]="'#accordion-' + order._id">
+                @for (item of order.cartItems; track item._id) {
+                  <div class="accordion-body border-top d-flex align-items-center gap-3">
+                    <img [src]="item.product?.image | imageUrl" [alt]="item.product?.name" class="order-thumb rounded" />
+                    <div class="flex-grow-1">
+                      <div class="fw-semibold">{{ item.product?.name ?? ('orders.deletedProduct' | t) }}</div>
+                      <small class="text-secondary">{{ 'orders.quantity' | t }}: {{ item.quantity }}</small>
+                    </div>
+                    <span class="text-success fw-bold">{{ item.price | price: order.currency }}</span>
+                  </div>
+                }
+              </div>
+            </div>
+          </div>
+
+          <!-- Footer -->
+          <div class="d-flex justify-content-between align-items-center p-3 text-white" [class.bg-success]="order.isDelivered" [class.bg-dark]="!order.isDelivered">
+            <span>
+              {{ 'orders.totalPrice' | t }}: <strong>{{ order.totalOrderPrice | price: order.currency }}</strong>
+            </span>
+            <button type="button" class="btn btn-sm btn-light d-flex align-items-center gap-1" (click)="openAddress(order.shippingAddress)">
+              <lucide-icon name="map-pin" size="14" /> {{ 'orders.shippingAddress' | t }}
+            </button>
+          </div>
+        </div>
+      } @empty {
+        @if (!isLoading()) {
+          <div class="text-center py-5 border rounded-3">
+            <p class="text-secondary mb-3">
+              {{ (view() === 'delivered' ? 'orders.noDelivered' : 'orders.noProcessing') | t }}
+            </p>
+            <a routerLink="/" class="btn btn-success">{{ 'cart.startShopping' | t }}</a>
+          </div>
+        }
+      }
+    </div>
+
+    <app-pagination [currentPage]="currentPage()" [totalPages]="totalPages()" (pageChange)="changePage($event)" />
   </div>
 
-  <!-- Image -->
-  <div class="col-lg-5 d-none d-lg-flex">
-    <div class="text-center">
-      <img src="assets/orders.jpeg" alt="My Order" class="img-fluid rounded shadow-sm" />
-    </div>
+  <div class="col-lg-5 d-none d-lg-block">
+    <img src="assets/orders.jpeg" [alt]="'orders.myOrders' | t" class="img-fluid rounded shadow-sm" />
   </div>
 </section>
 
-@if (isShippingAddress()) {
-  <app-modal
-    [shippingAddress]="shippingAddress()"
-    modalType="shippingAddress"
-    (onClose)="isShippingAddress.set(false)"
-  />
+@if (selectedAddress() !== undefined) {
+  <app-modal title="orders.shippingAddressTitle" icon="truck" (closed)="closeAddress()">
+    <app-shipping-address [address]="selectedAddress()" />
+    <div modal-footer>
+      <button type="button" class="btn btn-success rounded-3" (click)="closeAddress()">{{ 'common.close' | t }}</button>
+    </div>
+  </app-modal>
 }

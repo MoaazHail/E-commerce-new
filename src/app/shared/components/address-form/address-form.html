@@ -1,0 +1,69 @@
+<form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+  @if (bookFields()) {
+    <div class="mb-3">
+      <label class="form-label small fw-semibold" for="af-label">{{ 'address.label' | t }}</label>
+      <input id="af-label" type="text" class="form-control" formControlName="label" [placeholder]="'address.labelPlaceholder' | t" />
+    </div>
+  }
+
+  <div class="mb-3">
+    <label class="form-label small fw-semibold input-label-required" for="af-details">{{ 'address.details' | t }}</label>
+    <input
+      id="af-details"
+      type="text"
+      class="form-control"
+      formControlName="details"
+      [placeholder]="'cart.detailsPlaceholder' | t"
+      [class.is-invalid]="hasError('details')"
+    />
+    <div class="invalid-feedback">{{ 'cart.detailsRequired' | t }}</div>
+  </div>
+
+  <div class="mb-3">
+    <label class="form-label small fw-semibold input-label-required" for="af-phone">{{ 'address.phone' | t }}</label>
+    <input
+      id="af-phone"
+      type="tel"
+      dir="ltr"
+      class="form-control"
+      formControlName="phone"
+      placeholder="01xxxxxxxxx"
+      [class.is-invalid]="hasError('phone') || hasError('phone', 'pattern')"
+    />
+    <div class="invalid-feedback">{{ (hasError('phone') ? 'cart.phoneRequired' : 'cart.phoneInvalid') | t }}</div>
+  </div>
+
+  <div class="row g-3 mb-3">
+    <div class="col-6">
+      <label class="form-label small fw-semibold input-label-required" for="af-city">{{ 'address.city' | t }}</label>
+      <input id="af-city" type="text" class="form-control" formControlName="city" [class.is-invalid]="hasError('city')" />
+      <div class="invalid-feedback">{{ 'cart.cityRequired' | t }}</div>
+    </div>
+    <div class="col-6">
+      <label class="form-label small fw-semibold input-label-required" for="af-postal">{{ 'address.postalCode' | t }}</label>
+      <input id="af-postal" type="text" class="form-control" formControlName="postalCode" [class.is-invalid]="hasError('postalCode')" />
+      <div class="invalid-feedback">{{ 'cart.postalRequired' | t }}</div>
+    </div>
+  </div>
+
+  @if (bookFields()) {
+    <div class="form-check mb-3">
+      <input id="af-default" type="checkbox" class="form-check-input" formControlName="isDefault" />
+      <label class="form-check-label small" for="af-default">{{ 'address.makeDefault' | t }}</label>
+    </div>
+  }
+
+  @if (showActions()) {
+    <div class="d-flex justify-content-end gap-2">
+      <button type="button" class="btn btn-light rounded-3" [disabled]="saving()" (click)="cancelled.emit()">
+        {{ 'common.cancel' | t }}
+      </button>
+      <button type="submit" class="btn btn-success rounded-3 d-flex align-items-center gap-2" [disabled]="saving()">
+        @if (saving()) {
+          <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+        }
+        {{ submitText() | t }}
+      </button>
+    </div>
+  }
+</form>

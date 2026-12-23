@@ -2,19 +2,19 @@ export const CAROUSEL_INFO = [
   {
     id: 1,
     total: '33k',
-    title: 'Monthly Product Sale',
+    title: 'about.stats.monthlySales',
     icon: 'dollar-sign',
   },
   {
     id: 2,
     total: '45.5k',
-    title: 'Customer active in our site',
+    title: 'about.stats.activeCustomers',
     icon: 'user-round',
   },
   {
     id: 3,
     total: '25k',
-    title: 'Annual gross sale in our site',
+    title: 'about.stats.annualSales',
     icon: 'user-round',
   },
 ];

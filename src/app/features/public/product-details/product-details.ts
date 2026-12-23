@@ -1,10 +1,11 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
-import { ActivatedRoute, Router } from '@angular/router';
+import { Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute } from '@angular/router';
+import { finalize, switchMap } from 'rxjs';
 import { ProductService } from '../../../core/services/poduct.service';
-import { AuthService } from '../../../core/services/auth.service';
-import { Product } from '../../../lib/types/product';
-import { ToastrService } from 'ngx-toastr';
 import { CartService } from '../../../core/services/cart.service';
+import { WishlistService } from '../../../core/services/wishlist.service';
+import { Product } from '../../../lib/types/product';
 
 @Component({
   selector: 'app-product-details',
@@ -13,108 +14,52 @@ import { CartService } from '../../../core/services/cart.service';
   styleUrl: './product-details.css',
 })
 export class ProductDetails implements OnInit {
-  // --- Injectable ---
-
-  // Inject ActivatedRoute
-  private _router = inject(Router);
-  // Inject ActivatedRoute
   private _route = inject(ActivatedRoute);
-
-  // Inject Toastr
-  private _toaster = inject(ToastrService);
-
-  // Inject Product Service
+  private _destroyRef = inject(DestroyRef);
   private _productService = inject(ProductService);
+  protected cart = inject(CartService);
+  protected wishlist = inject(WishlistService);
 
-  private _cartService = inject(CartService);
-  // Inject Auth Service
-  private _authService = inject(AuthService);
-
-  // --- Signals ---
   product = signal<Product | null>(null);
-  productId = signal<string>('');
-  productsCart = signal<{ product: any; quantity: number }[]>([]);
-  quantity = signal<number>(1);
-  callback = signal<any>('');
+  isLoading = signal(true);
+  notFound = signal(false);
+  quantity = signal(1);
 
-  // NG OnInit
+  stock = computed(() => this.product()?.stock ?? 0);
+  inCart = computed(() => (this.product() ? this.cart.quantityOf(this.product()!._id) : 0));
+  /** How many more units can still be added without exceeding the stock */
+  available = computed(() => Math.max(this.stock() - this.inCart(), 0));
+  inWishlist = computed(() => !!this.product() && this.wishlist.has(this.product()!._id));
+
   ngOnInit(): void {
-    const cart = localStorage.getItem('my-cart');
-
-    this.callback.set(this._route.snapshot.queryParamMap.get('callback'));
-    console.log(this.callback());
-
-    if (cart) {
-      this.productsCart.set(JSON.parse(cart));
-    }
-    this.productId.set(String(this._route.snapshot.paramMap.get('id')));
-
-    this.getProduct();
-  }
-  navigate() {
-    const targetUrl = this.callback();
-    if (targetUrl) {
-      this._router.navigateByUrl(`/?${targetUrl}`);
-    }
-  }
-  // Render The Product Details
-  getProduct() {
-    this._productService.getProductById(this.productId()).subscribe({
-      next: (payload) => {
-        console.log(payload);
-
-        this.product.set(payload.data);
-      },
-      error: (err) => {
-        // Future: Be A UI Component For The Error
-        console.log(err.error.message);
-      },
-    });
+    // Subscribe to the param so navigating from one product to another (e.g. from the search) reloads
+    this._route.paramMap
+      .pipe(
+        switchMap((params) => {
+          this.isLoading.set(true);
+          this.notFound.set(false);
+          this.quantity.set(1);
+          return this._productService
+            .getProductById(params.get('id') ?? '')
+            .pipe(finalize(() => this.isLoading.set(false)));
+        }),
+        takeUntilDestroyed(this._destroyRef),
+      )
+      .subscribe({
+        next: (payload) => this.product.set(payload.data),
+        error: () => {
+          this.product.set(null);
+          this.notFound.set(true);
+        },
+      });
   }
 
-  // Add This Product To The Cart
+  changeQuantity(delta: number) {
+    this.quantity.update((q) => Math.min(Math.max(q + delta, 1), Math.max(this.available(), 1)));
+  }
+
   addToCart() {
-    if (this._authService.isAuthenticated()) {
-      this.addToUserCart();
-      // Toaster
-      this._toaster.success(`product added to cart!`, 'Success');
-    } else {
-      if (this.quantity() <= 1) {
-        this.addToGuestCart();
-        // Toaster
-        this._toaster.success(`product added to cart!`, 'Success');
-      }
-    }
-  }
-
-  // Add The Product To The Cart <Guest>
-  addToGuestCart() {
     const product = this.product();
-    const quantity = this.quantity();
-
-    this.productsCart.update((cart) => {
-      const index = cart.findIndex((item) => item.product.id === product?._id);
-
-      if (index !== -1) {
-        return [...cart];
-      }
-
-      // new product
-      return [...cart, { product, quantity }];
-    });
-
-    localStorage.setItem('my-cart', JSON.stringify(this.productsCart()));
-  }
-
-  // Add The Product To The Cart <User Has Token>
-  addToUserCart() {
-    this._cartService.addToCart(this.productId()).subscribe({
-      next: (payload: any) => {
-        console.log(payload);
-      },
-      error: (err: any) => {
-        console.log(err.error.message);
-      },
-    });
+    if (product && this.cart.add(product, this.quantity())) this.quantity.set(1);
   }
 }

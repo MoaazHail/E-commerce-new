@@ -1,0 +1,39 @@
+<div class="search-bar position-relative w-100">
+  <div class="input-group search-input-group rounded-3 align-items-center">
+    <span class="input-group-text border-0 bg-transparent text-secondary">
+      @if (loading()) {
+        <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+      } @else {
+        <lucide-icon name="search" size="18" />
+      }
+    </span>
+
+    <input
+      type="text"
+      class="form-control border-0 bg-transparent shadow-none py-2"
+      autocomplete="off"
+      [formControl]="control"
+      [placeholder]="placeholder() | t"
+      [attr.aria-label]="placeholder() | t"
+      (keydown.enter)="submit()"
+      (focus)="focused.emit()"
+    />
+
+    @if (control.value) {
+      <button
+        type="button"
+        class="btn border-0 px-2 text-secondary"
+        [attr.aria-label]="'common.clear' | t"
+        (click)="clear()"
+      >
+        <lucide-icon name="x" size="16" />
+      </button>
+    }
+  </div>
+
+  @if (dropdownOpen()) {
+    <div class="search-dropdown position-absolute top-100 start-0 w-100 mt-1 bg-white border rounded-3 shadow">
+      <ng-content />
+    </div>
+  }
+</div>

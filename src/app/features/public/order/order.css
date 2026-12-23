@@ -1,0 +1,20 @@
+.order-header-processing {
+  background-color: #fff8e6 !important;
+  color: #212529 !important;
+}
+
+.order-header-delivered {
+  background-color: #d1e7dd !important;
+  color: #0f5132 !important;
+}
+
+.accordion-button:focus {
+  box-shadow: none;
+}
+
+.order-thumb {
+  width: 56px;
+  height: 56px;
+  object-fit: contain;
+  background-color: #f5f5f5;
+}

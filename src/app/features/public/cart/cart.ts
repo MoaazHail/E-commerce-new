@@ -1,11 +1,19 @@
-import { Component, effect, inject, OnInit, signal } from '@angular/core';
-import { GustCart, UserCart } from '../../../lib/types/cart';
+import { Component, computed, inject, OnInit, signal, viewChild } from '@angular/core';
+import { Router } from '@angular/router';
+import { catchError, finalize, of, switchMap } from 'rxjs';
 import { AuthService } from '../../../core/services/auth.service';
 import { CartService } from '../../../core/services/cart.service';
-import { Router } from '@angular/router';
-import { FormControl, FormGroup, Validators } from '@angular/forms';
 import { OrderService } from '../../../core/services/order.service';
-import { ToastrService } from 'ngx-toastr';
+import { CallbackService } from '../../../core/services/callback.service';
+import { NotifyService } from '../../../core/services/notify.service';
+import { SettingsService } from '../../../core/services/settings.service';
+import { ProfileService } from '../../../core/services/profile.service';
+import { AddressForm } from '../../../shared/components/address-form/address-form';
+import { MAX_ADDRESSES } from '../profile/components/address-book/address-book';
+import { AddressInput } from '../../../lib/types/user';
+
+type PaymentMethod = 'cash' | 'online';
+const NEW_ADDRESS = 'new';
 
 @Component({
   selector: 'app-cart',
@@ -14,174 +22,125 @@ import { ToastrService } from 'ngx-toastr';
   styleUrl: './cart.css',
 })
 export class Cart implements OnInit {
-  // Inject Auth Service
-  authService = inject(AuthService);
-  private _router = inject(Router);
+  protected authService = inject(AuthService);
+  protected cart = inject(CartService);
+  protected profile = inject(ProfileService);
+  private _settings = inject(SettingsService);
   private _orderService = inject(OrderService);
-  private _toasterService = inject(ToastrService);
+  private _callback = inject(CallbackService);
+  private _notify = inject(NotifyService);
+  private _router = inject(Router);
 
-  // Inject Cart Service
-  private _cartService = inject(CartService);
+  readonly NEW_ADDRESS = NEW_ADDRESS;
 
-  // Signals
-  totalPrice = signal<number | undefined>(0);
-  userQuantity = signal<number>(1);
-  guestCart = signal<GustCart[] | null>(null);
-  checkoutType = signal<'Cash' | 'Visa'>('Visa');
-  cashOrder = signal<{}>({});
-  isError = signal<string | null>(null);
-  isUpdated = signal<boolean>(false);
-  productsCart = signal(this._cartService.productsCart());
+  paymentMethod = signal<PaymentMethod>('cash');
+  showPaymentWarning = signal(false);
+  showClearConfirm = signal(false);
+  isOrdering = signal(false);
+  orderError = signal<string | null>(null);
 
-  // Form
-  public addressForm: FormGroup = new FormGroup({
-    details: new FormControl('', [Validators.required]),
-    phone: new FormControl('', [Validators.required, Validators.pattern(/^01[0125][0-9]{8}$/)]),
-    city: new FormControl('', [Validators.required]),
-    postalCode: new FormControl('', [Validators.required]),
+  shipping = computed(() => this._settings.shippingFor(this.cart.subtotal()));
+  total = computed(() => this.cart.subtotal() + this.shipping());
+  freeShippingThreshold = computed(() => this._settings.settings().freeShippingThreshold);
+
+  // ---- Address selection ----
+  private _addressForm = viewChild(AddressForm);
+  private _pickedAddress = signal<string | null>(null);
+  newAddress = signal<{ value: AddressInput; valid: boolean } | null>(null);
+  saveNewAddress = signal(true);
+
+  /** Saved address id, or 'new'. Defaults to the default saved address. */
+  selectedAddress = computed(() => {
+    const picked = this._pickedAddress();
+    const saved = this.profile.addresses();
+    if (picked && (picked === NEW_ADDRESS || saved.some((a) => a._id === picked))) return picked;
+    return this.profile.defaultAddress()?._id ?? NEW_ADDRESS;
   });
+  usingNewAddress = computed(() => this.selectedAddress() === NEW_ADDRESS);
+  canSaveNewAddress = computed(() => this.profile.addresses().length < MAX_ADDRESSES);
+  /** New users: no saved address yet -> suggest saving one in the profile */
+  showProfileHint = computed(
+    () => this.authService.isAuthenticated() && this.profile.addressesLoaded() && !this.profile.addresses().length,
+  );
 
-  // Ng OnInit
-  ngOnInit() {
-    this.getGuestCart();
+  ngOnInit(): void {
+    this.profile.loadAddresses();
+    this.cart.refreshProducts();
   }
 
-  // Display The Guest Cart
-  getGuestCart() {
-    const storedCart = localStorage.getItem('my-cart');
-
-    if (storedCart) {
-      this.guestCart.set(JSON.parse(storedCart));
-    }
+  selectAddress(id: string) {
+    this._pickedAddress.set(id);
+    this.orderError.set(null);
   }
 
-  // Delete The User Cart
-  deleteCart() {
-    localStorage.removeItem('my-cart');
-    this.guestCart.update((_) => {
-      return [];
-    });
-    this._cartService.deleteCart().subscribe({
-      next: (payload) => {
-        console.log(payload);
-        this._toasterService.success('Cart cleared successfully!', 'Success');
-      },
-      error: (err) => {
-        console.log(err);
-        // this.isError();
-      },
-    });
-    this.isUpdated.set(false);
-    this._cartService.productsCart.update((last) => (last = 0));
+  increase(productId: string, quantity: number) {
+    this.cart.setQuantity(productId, quantity + 1);
   }
 
-  // Update Quantity
-  // Increment
-  increaseUserQuantity(productId: string, quantity: number) {
-    this.guestCart.update((cart) => {
-      const safeCart = cart ?? [];
-
-      const updatedCart = safeCart.map((item) => {
-        if (item.product._id === productId) {
-          return { ...item, quantity: quantity + 1 };
-        }
-        return item;
-      });
-
-      // Save the updated array to localStorage
-      localStorage.setItem('my-cart', JSON.stringify(updatedCart));
-
-      return updatedCart;
-    });
-    this.isUpdated.set(false);
+  decrease(productId: string, quantity: number) {
+    this.cart.setQuantity(productId, quantity - 1);
   }
 
-  // Decrement
-  decreaseQuantity(productId: string, quantity: number) {
-    this.guestCart.update((cart) => {
-      const safeCart = cart ?? [];
-
-      const updatedCart = safeCart.map((item) => {
-        if (item.product._id === productId) {
-          return { ...item, quantity: quantity - 1 };
-        }
-        return item;
-      });
-
-      // Save the updated array to localStorage
-      localStorage.setItem('my-cart', JSON.stringify(updatedCart));
-
-      return updatedCart;
-    });
-    this.isUpdated.set(false);
-  }
-
-  // Remove Item
   removeItem(productId: string) {
-    this.guestCart.update((cart) => {
-      const safeCart = cart ?? [];
-
-      return safeCart.filter((item) => item.product._id !== productId);
-    });
-
-    localStorage.setItem('my-cart', JSON.stringify(this.guestCart()));
-
-    this._toasterService.info('Product removed from cart', 'Warning');
-    this.isUpdated.set(false);
-    this._cartService.productsCart.update((last) => last - 1);
+    this.cart.remove(productId);
+    this._notify.info('cart.removed');
   }
 
-  saveChanges() {
-    const storage = localStorage.getItem('my-cart');
-    if (storage) {
-      const data: [any] = JSON.parse(storage);
-      console.log(data);
-      this.guestCart.set(data);
-      data.map((product) => {
-        this._cartService.addToCart(product.product._id, product.quantity).subscribe({
-          next: (payload) => {
-            console.log(payload);
-            this.totalPrice.set(payload.data.totalPrice);
-            this._toasterService.success(`the cart is creating!`, 'Success');
-          },
-          error: (err) => {
-            console.log(err.error.message);
-            this.isError.set(err.error.message);
-          },
-        });
+  clearCart() {
+    this.cart.clear();
+    this.showClearConfirm.set(false);
+    this._notify.success('cart.cleared');
+  }
+
+  /** Online payment is not available yet -> warn the user and keep cash selected */
+  selectOnlinePayment() {
+    this.showPaymentWarning.set(true);
+  }
+
+  confirmCashPayment() {
+    this.paymentMethod.set('cash');
+    this.showPaymentWarning.set(false);
+  }
+
+  createCashOrder() {
+    const address = this.resolveAddress();
+    if (!address) return;
+
+    const saveFirst = this.usingNewAddress() && this.saveNewAddress() && this.canSaveNewAddress();
+
+    this.isOrdering.set(true);
+    this.orderError.set(null);
+
+    // 1. (optional) save the new address  2. sync the cart  3. create the order
+    (saveFirst ? this.profile.addAddress(address).pipe(catchError(() => of(null))) : of(null))
+      .pipe(
+        switchMap(() => this.cart.syncToServer()),
+        switchMap(() => this._orderService.createCashOrder(address)),
+        finalize(() => this.isOrdering.set(false)),
+      )
+      .subscribe({
+        next: () => {
+          this._notify.success('cart.orderCreated');
+          this.cart.clear();
+          this._router.navigate(['/orders']);
+        },
+        error: (err) => this.orderError.set(err?.error?.message || 'common.somethingWrong'),
       });
-      this.isUpdated.set(true);
+  }
+
+  login() {
+    this._callback.navigate('auth/login');
+  }
+
+  private resolveAddress(): AddressInput | null {
+    if (!this.usingNewAddress()) {
+      return this.profile.addresses().find((a) => a._id === this.selectedAddress()) ?? null;
     }
-  }
-
-  // Create Order
-  CreateCashOrder() {
-    console.log(this.addressForm.value);
-    console.log(this.guestCart());
-
-    this._orderService.createCashOrder(this.addressForm.value).subscribe({
-      next: (payload) => {
-        console.log(payload);
-        //Add Toaster To UX
-        this._toasterService.success(`the order is creating!`, 'Success');
-        this.guestCart.set([]);
-        localStorage.removeItem('my-cart');
-        this._cartService.productsCart.update((last) => (last = 0));
-      },
-      error: (err) => {
-        console.log(err.error);
-        this.isError.set(err.error.message);
-      },
-    });
-    this.isUpdated.set(false);
-  }
-
-  navigate() {
-    const callback = this._router.url;
-    this._router.navigate(['auth/login'], {
-      queryParams: {
-        callback: `/${callback}`,
-      },
-    });
+    const entered = this.newAddress();
+    if (!entered?.valid) {
+      this._addressForm()?.markAllAsTouched();
+      return null;
+    }
+    return entered.value;
   }
 }

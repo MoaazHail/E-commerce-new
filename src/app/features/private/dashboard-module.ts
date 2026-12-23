@@ -17,16 +17,27 @@ import {
   Package,
   Pencil,
   Plus,
+  Trash2,
   TrendingUp,
+  TrendingDown,
+  RefreshCw,
+  Receipt,
+  UserPlus,
+  Users,
+  Banknote,
+  CreditCard,
+  LayoutGrid,
+  ArrowRight,
 } from 'lucide-angular';
 import { NgApexchartsModule } from 'ng-apexcharts';
 import { OrderPipe } from './dashboard/order.pipe';
 import { SharedModule } from '../../shared/shared-module';
-import { provideToastr } from 'ngx-toastr';
-import { ɵInternalFormsSharedModule } from '@angular/forms';
+import { ReactiveFormsModule } from '@angular/forms';
+import { Settings as SettingsPage } from './settings/settings';
+import { StatCard } from './dashboard/components/stat-card/stat-card';
 
 @NgModule({
-  declarations: [Dashboard, Products, DashboardLayout, Orders, OrderPipe],
+  declarations: [Dashboard, Products, DashboardLayout, Orders, OrderPipe, SettingsPage, StatCard],
   imports: [
     CommonModule,
     AppRoutingModule,
@@ -42,18 +53,20 @@ import { ɵInternalFormsSharedModule } from '@angular/forms';
       Pencil,
       Plus,
       Menu,
+      Trash2,
+      TrendingDown,
+      RefreshCw,
+      Receipt,
+      UserPlus,
+      Users,
+      Banknote,
+      CreditCard,
+      LayoutGrid,
+      ArrowRight,
     }),
     NgApexchartsModule,
     SharedModule,
-    ɵInternalFormsSharedModule,
-  ],
-  providers: [
-    provideToastr({
-      timeOut: 3000,
-      positionClass: 'toast-top-right',
-      preventDuplicates: true,
-      progressBar: true,
-    }),
+    ReactiveFormsModule,
   ],
 })
 export class DashboardModule {}

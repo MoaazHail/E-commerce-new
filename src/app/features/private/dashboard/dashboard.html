@@ -1,127 +1,452 @@
 <header class="bg-white shadow-sm p-3">
-  <h1>Dashboard Overview</h1>
-  <p class="text-gray">Welcome back! Here's what's happening with your store today.</p>
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+    <div>
+      <h1 class="h3 mb-0">{{ 'dashboard.overview.title' | t }}</h1>
+      <p class="text-gray mb-0 mt-1">{{ 'dashboard.overview.subtitle' | t }}</p>
+    </div>
+
+    <!-- Filters -->
+    <div class="d-flex flex-wrap align-items-center gap-2">
+      <div class="btn-group btn-group-sm" role="group" [attr.aria-label]="'dashboard.overview.period' | t">
+        @for (r of ranges; track r) {
+          <button
+            type="button"
+            class="btn"
+            [class.btn-dark]="range() === r"
+            [class.btn-outline-dark]="range() !== r"
+            [attr.aria-pressed]="range() === r"
+            (click)="setRange(r)"
+          >
+            {{ 'dashboard.overview.ranges.' + r | t }}
+          </button>
+        }
+      </div>
+
+      @if (currencyOptions().length > 1) {
+        <select
+          class="form-select form-select-sm currency-select"
+          [attr.aria-label]="'dashboard.overview.currency' | t"
+          [value]="data()?.currency"
+          (change)="setCurrency($any($event.target).value)"
+        >
+          @for (code of currencyOptions(); track code) {
+            <option [value]="code" [selected]="code === data()?.currency">{{ code }}</option>
+          }
+        </select>
+      }
+
+      <button
+        type="button"
+        class="btn btn-sm btn-outline-secondary d-flex align-items-center"
+        [disabled]="isLoading()"
+        [attr.aria-label]="'dashboard.overview.refresh' | t"
+        [title]="'dashboard.overview.refresh' | t"
+        (click)="refresh()"
+      >
+        <lucide-icon name="refresh-cw" size="16" [class.spin]="isLoading()" />
+      </button>
+    </div>
+  </div>
 </header>
 
-<!-- First Row -->
-<div class="d-flex flex-wrap justify-content-center aligh-item-center p-2 py-4 gap-4">
-  @for (card of statueStore(); track card.title) {
-    <div
-      class="d-flex flex-column justify-content-center aligh-item-center gap-4 bg-white shadow-sm p-3 rounded-4 border"
-    >
-      <div class="d-flex justify-content-center aligh-item-center gap-4">
-        <h4>{{ card.title }}</h4>
-        <lucide-angular [name]="card.icon" [size]="18" />
-      </div>
-      <p class="text-center fs-3">{{ card.value }}</p>
-      <div class="d-flex justify-content-center aligh-item-center gap-2">
-        <span
-          [class.text-success]="card.trend === 'up'"
-          [class.text-danger]="card.trend === 'down'"
-        >
-          {{ card.change }}
-        </span>
-        <span class="text-gray">from last month</span>
-      </div>
+<div class="p-3 p-lg-4">
+  @if (hasError()) {
+    <div class="alert alert-danger d-flex align-items-center justify-content-between gap-2 flex-wrap">
+      <span class="d-flex align-items-center gap-2">
+        <lucide-icon name="triangle-alert" size="18" /> {{ 'dashboard.overview.loadError' | t }}
+      </span>
+      <button type="button" class="btn btn-sm btn-outline-danger" (click)="refresh()">{{ 'dashboard.overview.retry' | t }}</button>
     </div>
   }
-</div>
 
-<!-- Secund Row -->
-<div class="d-flex flex-wrap justify-content-center aligh-item-center p-2 py-4 gap-4">
-  <div
-    class="d-flex flex-column justify-content-center aligh-item-center gap-4 bg-white shadow-sm p-3 rounded-4 border m-4"
-    style="width: 400px"
-  >
-    <h5 class="fw-bold mb-4">Revenue Overview</h5>
+  @if (showCurrencyNote()) {
+    <div class="alert alert-info small d-flex align-items-center gap-2 py-2">
+      <lucide-icon name="info" size="16" class="flex-shrink-0" />
+      {{ 'dashboard.overview.currencyNote' | t: { currency: data()!.currency, store: data()!.storeCurrency } }}
+    </div>
+  }
 
-    <div id="chart">
-      <apx-chart
-        [series]="revenueChartOptions.series!"
-        [chart]="revenueChartOptions.chart!"
-        [xaxis]="revenueChartOptions.xaxis!"
-        [stroke]="revenueChartOptions.stroke!"
-        [tooltip]="revenueChartOptions.tooltip!"
-        [dataLabels]="revenueChartOptions.dataLabels!"
-        [colors]="revenueChartOptions.colors!"
-      ></apx-chart>
+  @let d = data();
+  @let loading = isLoading() && !d;
+
+  <!-- KPIs -->
+  <div class="row g-3 mb-3">
+    <div class="col-sm-6 col-xl-3">
+      <app-stat-card
+        label="dashboard.overview.totalRevenue"
+        icon="dollar-sign"
+        tone="blue"
+        [value]="money(d?.kpis?.revenue?.value ?? 0)"
+        [change]="d?.kpis?.revenue?.change"
+        [loading]="loading"
+      />
+    </div>
+    <div class="col-sm-6 col-xl-3">
+      <app-stat-card
+        label="dashboard.overview.ordersCard"
+        icon="shopping-cart"
+        tone="violet"
+        [value]="d?.kpis?.orders?.value ?? 0"
+        [change]="d?.kpis?.orders?.change"
+        [loading]="loading"
+      />
+    </div>
+    <div class="col-sm-6 col-xl-3">
+      <app-stat-card
+        label="dashboard.overview.avgOrderValue"
+        icon="receipt"
+        tone="green"
+        [value]="money(d?.kpis?.avgOrderValue?.value ?? 0)"
+        [change]="d?.kpis?.avgOrderValue?.change"
+        [loading]="loading"
+      />
+    </div>
+    <div class="col-sm-6 col-xl-3">
+      <app-stat-card
+        label="dashboard.overview.newCustomers"
+        icon="user-plus"
+        tone="orange"
+        [value]="d?.kpis?.newCustomers?.value ?? 0"
+        [change]="d?.kpis?.newCustomers?.change"
+        [loading]="loading"
+      />
     </div>
   </div>
 
-  <div
-    class="d-flex flex-column justify-content-center aligh-item-center gap-4 bg-white shadow-sm p-3 rounded-4 border m-4"
-    style="width: 400px"
-  >
-    <h5 class="fw-bold mb-4">Orders Overview</h5>
-
-    <div id="chart">
-      <apx-chart
-        [series]="ordersChartOptions.series!"
-        [chart]="ordersChartOptions.chart!"
-        [xaxis]="ordersChartOptions.xaxis!"
-        [stroke]="ordersChartOptions.stroke!"
-        [tooltip]="ordersChartOptions.tooltip!"
-        [dataLabels]="ordersChartOptions.dataLabels!"
-        [colors]="ordersChartOptions.colors!"
-      ></apx-chart>
-    </div>
-  </div>
-</div>
-
-<!-- Third Row -->
-<div class="d-flex flex-wrap justify-content-center aligh-item-center p-2 py-4 gap-4">
-  <!-- Categories -->
-  <div
-    class="d-flex flex-column justify-content-center aligh-item-center gap-4 bg-white shadow-sm p-3 rounded-4 border m-4"
-    style="width: 400px"
-  >
-    <h5 class="fw-bold mb-4">Sales by Category</h5>
-
-    <div id="chart">
-      <apx-chart
-        [series]="pieChartOptions.series!"
-        [chart]="pieChartOptions.chart!"
-        [colors]="pieChartOptions.colors!"
-        [dataLabels]="pieChartOptions.dataLabels!"
-      ></apx-chart>
-    </div>
-  </div>
-
-  <!-- Orders -->
-  <div
-    class="d-flex flex-column justify-content-center aligh-item-center gap-4 bg-white shadow-sm p-3 rounded-4 border m-4 overflow-hidden"
-  >
-    <!-- Header -->
-    <div class="d-flex justify-content-between aligh-item-center">
-      <h5 class="fw-bold mb-4">Recent Orders</h5>
-      <button class="btn btn-dark" routerLink="/dashboard/orders">View All</button>
-    </div>
-
-    <div class="overflow-scroll overflow-lg-auto">
-      @for (order of orders(); track order._id) {
-        <div class="d-flex justify-content-between aligh-item-center border-bottom pb-3 w-100">
-          <!-- Lift Side -->
-          <div class="d-flex flex-column justify-content-center aligh-item-center">
-            <span>{{ order.user.email }}</span>
-            <span class="text-secondary">{{ order._id }}</span>
+  <div class="row g-3 mb-3" [class.is-refreshing]="isLoading() && d">
+    <!-- Sales trend -->
+    <div class="col-xl-8">
+      <section class="panel bg-white border rounded-4 shadow-sm p-3 h-100">
+        <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
+          <div>
+            <h2 class="h6 fw-bold mb-1">{{ 'dashboard.overview.salesTrend' | t }}</h2>
+            @if (d) {
+              <div class="d-flex align-items-baseline gap-2 flex-wrap">
+                <span class="fs-4 fw-bold" dir="ltr">
+                  {{ metric() === 'revenue' ? money(d.kpis.revenue.value) : d.kpis.orders.value }}
+                </span>
+                <small class="text-secondary">
+                  {{ 'dashboard.overview.itemsSold' | t: { count: d.kpis.itemsSold.value } }}
+                </small>
+              </div>
+            }
           </div>
-
-          <!-- Right Side -->
-          <div class="d-flex justify-content-center aligh-item-center gap-4 fs-6">
-            <span>${{ order.totalOrderPrice }}</span>
-            <div
-              class="d-flex justify-content-center aligh-item-center px-2 rounded-2"
-              style="height: 30px"
-              [class.bg-info]="order.isDelivered"
-              [class.text-dark]="order.isDelivered"
-              [class.bg-secondary]="!order.isDelivered"
-              [class.text-white]="!order.isDelivered"
-            >
-              <span>{{ order.isDelivered | orderPipe }}</span>
-            </div>
+          <div class="btn-group btn-group-sm" role="group">
+            @for (m of ['revenue', 'orders']; track m) {
+              <button
+                type="button"
+                class="btn"
+                [class.btn-success]="metric() === m"
+                [class.btn-outline-secondary]="metric() !== m"
+                [attr.aria-pressed]="metric() === m"
+                (click)="metric.set($any(m))"
+              >
+                {{ (m === 'revenue' ? 'dashboard.overview.revenue' : 'dashboard.overview.ordersCard') | t }}
+              </button>
+            }
           </div>
         </div>
-      }
+
+        @if (trend(); as c) {
+          <div dir="ltr">
+            <apx-chart
+              [series]="$any(c.series)"
+              [chart]="c.chart"
+              [xaxis]="c.xaxis!"
+              [yaxis]="c.yaxis!"
+              [colors]="c.colors"
+              [stroke]="c.stroke!"
+              [fill]="c.fill!"
+              [plotOptions]="c.plotOptions!"
+              [dataLabels]="c.dataLabels"
+              [grid]="c.grid!"
+              [tooltip]="c.tooltip!"
+            />
+          </div>
+        } @else {
+          <div class="chart-skeleton placeholder-glow"><span class="placeholder w-100 h-100 rounded-3"></span></div>
+        }
+      </section>
+    </div>
+
+    <!-- Order status -->
+    <div class="col-md-6 col-xl-4">
+      <section class="panel bg-white border rounded-4 shadow-sm p-3 h-100 d-flex flex-column">
+        <h2 class="h6 fw-bold mb-1">{{ 'dashboard.overview.orderStatus' | t }}</h2>
+        <small class="text-secondary">{{ 'dashboard.overview.orderStatusHint' | t }}</small>
+
+        @if (status(); as c) {
+          @if (totalStatus()) {
+            <div class="my-2" dir="ltr">
+              <apx-chart
+                [series]="$any(c.series)"
+                [chart]="c.chart"
+                [labels]="c.labels!"
+                [colors]="c.colors"
+                [stroke]="c.stroke!"
+                [legend]="c.legend!"
+                [plotOptions]="c.plotOptions!"
+                [dataLabels]="c.dataLabels"
+                [tooltip]="c.tooltip!"
+              />
+            </div>
+            <ul class="list-unstyled small mb-3 d-grid gap-2">
+              <li class="d-flex align-items-center gap-2">
+                <span class="legend-dot" [style.background]="colors.delivered"></span>
+                <lucide-icon name="package-check" size="14" class="text-secondary" />
+                {{ 'orders.status.completed' | t }}
+                <strong class="ms-auto">{{ d!.status.delivered }}</strong>
+                <span class="text-secondary pct">{{ percent(d!.status.delivered, totalStatus()) }}%</span>
+              </li>
+              <li class="d-flex align-items-center gap-2">
+                <span class="legend-dot" [style.background]="colors.processing"></span>
+                <lucide-icon name="clock" size="14" class="text-secondary" />
+                {{ 'orders.status.processing' | t }}
+                <strong class="ms-auto">{{ d!.status.processing }}</strong>
+                <span class="text-secondary pct">{{ percent(d!.status.processing, totalStatus()) }}%</span>
+              </li>
+            </ul>
+            <div class="mt-auto border-top pt-3 d-flex justify-content-between small">
+              <span class="text-secondary">{{ 'dashboard.overview.fulfillmentRate' | t }}</span>
+              <strong>{{ fulfillmentRate() }}%</strong>
+            </div>
+          } @else {
+            <ng-container *ngTemplateOutlet="empty; context: { icon: 'chart-pie' }" />
+          }
+        } @else {
+          <div class="chart-skeleton placeholder-glow"><span class="placeholder w-100 h-100 rounded-3"></span></div>
+        }
+      </section>
+    </div>
+
+    <!-- Top products -->
+    <div class="col-md-6 col-xl-4">
+      <section class="panel bg-white border rounded-4 shadow-sm p-3 h-100">
+        <h2 class="h6 fw-bold mb-3">{{ 'dashboard.overview.topProducts' | t }}</h2>
+        @if (d?.topProducts?.length) {
+          <ul class="list-unstyled mb-0 d-grid gap-3">
+            @for (p of d!.topProducts; track p._id; let i = $index) {
+              <li class="d-flex align-items-center gap-2">
+                <span class="rank text-secondary small fw-semibold">{{ i + 1 }}</span>
+                @if (p.image) {
+                  <img [src]="p.image | imageUrl" [alt]="p.name" class="thumb rounded-2 border" loading="lazy" />
+                } @else {
+                  <span class="thumb rounded-2 border d-flex align-items-center justify-content-center text-secondary">
+                    <lucide-icon name="package" size="16" />
+                  </span>
+                }
+                <div class="flex-grow-1 min-w-0">
+                  <div class="d-flex justify-content-between gap-2">
+                    <span class="text-truncate small fw-semibold" [class.text-secondary]="!p.name">
+                      {{ p.name ?? ('dashboard.overview.deletedProduct' | t) }}
+                    </span>
+                    <span class="small fw-semibold text-nowrap" dir="ltr">{{ money(p.revenue) }}</span>
+                  </div>
+                  <div class="d-flex align-items-center gap-2">
+                    <div class="progress flex-grow-1" role="presentation">
+                      <div class="progress-bar" [style.width.%]="(p.quantity / topProductMax()) * 100"></div>
+                    </div>
+                    <small class="text-secondary text-nowrap">{{ 'dashboard.overview.sold' | t: { count: p.quantity } }}</small>
+                  </div>
+                </div>
+              </li>
+            }
+          </ul>
+        } @else if (d) {
+          <ng-container *ngTemplateOutlet="empty; context: { icon: 'package' }" />
+        } @else {
+          <div class="chart-skeleton placeholder-glow"><span class="placeholder w-100 h-100 rounded-3"></span></div>
+        }
+      </section>
+    </div>
+
+    <!-- Revenue by category -->
+    <div class="col-md-6 col-xl-4">
+      <section class="panel bg-white border rounded-4 shadow-sm p-3 h-100">
+        <h2 class="h6 fw-bold mb-2">{{ 'dashboard.overview.salesByCategory' | t }}</h2>
+        @if (categories(); as c) {
+          <div dir="ltr">
+            <apx-chart
+              [series]="$any(c.series)"
+              [chart]="c.chart"
+              [xaxis]="c.xaxis!"
+              [yaxis]="c.yaxis!"
+              [colors]="c.colors"
+              [plotOptions]="c.plotOptions!"
+              [dataLabels]="c.dataLabels"
+              [grid]="c.grid!"
+              [tooltip]="c.tooltip!"
+            />
+          </div>
+        } @else if (d) {
+          <ng-container *ngTemplateOutlet="empty; context: { icon: 'chart-pie' }" />
+        } @else {
+          <div class="chart-skeleton placeholder-glow"><span class="placeholder w-100 h-100 rounded-3"></span></div>
+        }
+      </section>
+    </div>
+
+    <!-- Payments + store -->
+    <div class="col-md-6 col-xl-4">
+      <section class="panel bg-white border rounded-4 shadow-sm p-3 h-100 d-flex flex-column gap-3">
+        <div>
+          <h2 class="h6 fw-bold mb-3">{{ 'dashboard.overview.paymentMethods' | t }}</h2>
+          @for (p of d?.payments ?? []; track p.method) {
+            <div class="mb-2">
+              <div class="d-flex justify-content-between small mb-1">
+                <span class="d-flex align-items-center gap-2">
+                  <lucide-icon [name]="p.method === 'cash' ? 'banknote' : 'credit-card'" size="15" class="text-secondary" />
+                  {{ 'dashboard.overview.payment.' + p.method | t }}
+                </span>
+                <span>
+                  <strong>{{ p.orders }}</strong>
+                  <span class="text-secondary"> · {{ percent(p.orders, paymentTotal()) }}%</span>
+                </span>
+              </div>
+              <div class="progress progress-thin" role="presentation">
+                <div
+                  class="progress-bar"
+                  [style.width.%]="percent(p.orders, paymentTotal())"
+                  [style.background]="p.method === 'cash' ? colors.revenue : colors.orders"
+                ></div>
+              </div>
+            </div>
+          }
+        </div>
+
+        <div class="mt-auto">
+          <h2 class="h6 fw-bold mb-2">{{ 'dashboard.overview.store' | t }}</h2>
+          <div class="row g-2 text-center">
+            @for (
+              item of [
+                { key: 'customers', icon: 'users', value: d?.totals?.customers },
+                { key: 'products', icon: 'package', value: d?.totals?.products },
+                { key: 'categories', icon: 'layout-grid', value: d?.totals?.categories },
+              ];
+              track item.key
+            ) {
+              <div class="col-4">
+                <div class="mini-stat rounded-3 p-2">
+                  <lucide-icon [name]="item.icon" size="16" class="text-secondary" />
+                  <div class="fw-bold fs-5">{{ item.value ?? '–' }}</div>
+                  <small class="text-secondary">{{ 'dashboard.overview.totals.' + item.key | t }}</small>
+                </div>
+              </div>
+            }
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <div class="row g-3" [class.is-refreshing]="isLoading() && d">
+    <!-- Recent orders -->
+    <div class="col-xl-8">
+      <section class="panel bg-white border rounded-4 shadow-sm p-3 h-100">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <h2 class="h6 fw-bold mb-0">{{ 'dashboard.overview.recentOrders' | t }}</h2>
+          <a class="btn btn-sm btn-outline-dark d-flex align-items-center gap-1" routerLink="/dashboard/orders">
+            {{ 'dashboard.overview.viewAll' | t }}
+            <lucide-icon name="arrow-right" size="15" class="flip-rtl" />
+          </a>
+        </div>
+
+        @if (d?.recentOrders?.length) {
+          <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0 small">
+              <thead>
+                <tr class="text-secondary">
+                  <th class="fw-semibold">{{ 'dashboard.overview.customer' | t }}</th>
+                  <th class="fw-semibold d-none d-md-table-cell">{{ 'dashboard.overview.date' | t }}</th>
+                  <th class="fw-semibold d-none d-sm-table-cell">{{ 'dashboard.overview.paymentCol' | t }}</th>
+                  <th class="fw-semibold">{{ 'dashboard.overview.total' | t }}</th>
+                  <th class="fw-semibold">{{ 'dashboard.overview.statusCol' | t }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (order of d!.recentOrders; track order._id) {
+                  <tr>
+                    <td>
+                      <div class="d-flex align-items-center gap-2">
+                        <span class="avatar rounded-circle d-flex align-items-center justify-content-center fw-semibold">
+                          {{ initials(order) }}
+                        </span>
+                        <div class="min-w-0">
+                          <div class="fw-semibold text-truncate">{{ customerName(order) }}</div>
+                          <div class="text-secondary text-truncate order-id" dir="ltr">#{{ order._id.slice(-8) }}</div>
+                        </div>
+                      </div>
+                    </td>
+                    <td class="text-secondary d-none d-md-table-cell text-nowrap">{{ date(order.createdAt) }}</td>
+                    <td class="d-none d-sm-table-cell">{{ 'dashboard.overview.payment.' + order.paymentMethodType | t }}</td>
+                    <td class="fw-semibold text-nowrap" dir="ltr">{{ order.totalOrderPrice | price: order.currency }}</td>
+                    <td>
+                      <span
+                        class="status-pill rounded-pill d-inline-flex align-items-center gap-1"
+                        [attr.data-status]="order.isDelivered ? 'delivered' : 'processing'"
+                      >
+                        <lucide-icon [name]="order.isDelivered ? 'package-check' : 'clock'" size="13" />
+                        {{ order.isDelivered | orderPipe | t }}
+                      </span>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        } @else if (d) {
+          <ng-container *ngTemplateOutlet="empty; context: { icon: 'shopping-cart' }" />
+        } @else {
+          <div class="chart-skeleton placeholder-glow"><span class="placeholder w-100 h-100 rounded-3"></span></div>
+        }
+      </section>
+    </div>
+
+    <!-- Low stock -->
+    <div class="col-xl-4">
+      <section class="panel bg-white border rounded-4 shadow-sm p-3 h-100">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h2 class="h6 fw-bold mb-0 d-flex align-items-center gap-2">
+            <lucide-icon name="triangle-alert" size="16" class="text-warning" />
+            {{ 'dashboard.overview.lowStock' | t }}
+          </h2>
+          @if (d?.totals?.outOfStock) {
+            <span class="badge text-bg-danger">{{ 'dashboard.overview.outOfStock' | t: { count: d!.totals.outOfStock } }}</span>
+          }
+        </div>
+
+        @if (d?.lowStock?.length) {
+          <ul class="list-unstyled mb-0 d-grid gap-2">
+            @for (p of d!.lowStock; track p._id) {
+              <li class="d-flex align-items-center gap-2 border rounded-3 p-2">
+                <img [src]="p.image | imageUrl" [alt]="p.name" class="thumb rounded-2" loading="lazy" />
+                <div class="flex-grow-1 min-w-0">
+                  <div class="small fw-semibold text-truncate">{{ p.name }}</div>
+                  <small class="text-secondary text-capitalize">{{ p.category }}</small>
+                </div>
+                <span class="stock-pill rounded-pill" [attr.data-level]="p.stock <= 0 ? 'out' : 'low'">
+                  {{ p.stock <= 0 ? ('dashboard.overview.soldOut' | t) : ('dashboard.overview.left' | t: { count: p.stock }) }}
+                </span>
+              </li>
+            }
+          </ul>
+          <a class="btn btn-sm btn-light w-100 mt-3" routerLink="/dashboard/products">{{ 'dashboard.overview.manageStock' | t }}</a>
+        } @else if (d) {
+          <div class="text-center text-secondary py-4 small">
+            <lucide-icon name="circle-check" size="28" class="text-success mb-2" />
+            <div>{{ 'dashboard.overview.stockHealthy' | t: { limit: d.lowStockLimit } }}</div>
+          </div>
+        } @else {
+          <div class="chart-skeleton placeholder-glow"><span class="placeholder w-100 h-100 rounded-3"></span></div>
+        }
+      </section>
     </div>
   </div>
 </div>
+
+<ng-template #empty let-icon="icon">
+  <div class="text-center text-secondary py-5 small flex-grow-1 d-flex flex-column align-items-center justify-content-center">
+    <lucide-icon [name]="icon" size="28" class="mb-2 opacity-50" />
+    {{ 'dashboard.overview.noData' | t }}
+  </div>
+</ng-template>

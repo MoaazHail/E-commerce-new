@@ -1,7 +1,7 @@
-import { Category } from '../../features/public/category/category';
+import { Categories } from '../../lib/types/category';
 
 export interface CategoryState {
-  items: Category[];
+  items: Categories[];
   loading: boolean;
   error: string | null;
 }

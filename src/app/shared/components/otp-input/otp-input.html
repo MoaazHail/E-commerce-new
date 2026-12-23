@@ -1,0 +1,20 @@
+<div class="d-flex justify-content-center gap-2" dir="ltr" role="group" [attr.aria-label]="'otp.label' | t">
+  @for (i of indexes(); track i) {
+    <input
+      #box
+      type="text"
+      inputmode="numeric"
+      autocomplete="one-time-code"
+      maxlength="6"
+      class="form-control otp-box text-center fw-bold"
+      [class.is-invalid]="invalid()"
+      [value]="digits()[i].trim()"
+      [disabled]="disabled()"
+      [attr.aria-label]="'otp.digit' | t: { n: i + 1 }"
+      (input)="onInput(i, $event)"
+      (keydown)="onKeydown(i, $event)"
+      (paste)="onPaste(i, $event)"
+      (focus)="box.select()"
+    />
+  }
+</div>

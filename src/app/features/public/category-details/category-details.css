@@ -1,0 +1,18 @@
+.category-hero {
+  min-height: 300px;
+  background-color: #198754;
+  background-size: cover;
+  background-position: center;
+}
+
+.category-hero-overlay {
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.75), rgba(0, 0, 0, 0.1));
+}
+
+.category-hero .breadcrumb-item + .breadcrumb-item::before {
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.hero-placeholder {
+  height: 300px;
+}

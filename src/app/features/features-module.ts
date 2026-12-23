@@ -1,7 +1,6 @@
 import { NgModule } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ProductDetails } from './public/product-details/product-details';
-import { FormField } from '@angular/forms/signals';
 import {
   BanknoteArrowUp,
   ChartPie,
@@ -28,17 +27,22 @@ import { Cart } from './public/cart/cart';
 import { AppRoutingModule } from '../app-routing-module';
 import { SharedModule } from '../shared/shared-module';
 import { DashboardModule } from './private/dashboard-module';
-import { Category } from './public/category/category';
+import { CategoryDetails } from './public/category-details/category-details';
 import { NotFound } from './public/not-found/not-found';
 import { Contact } from './public/contact/contact';
 import { MainLayout } from '../shared/layout/main-layout/main-layout';
 import { About } from './public/about/about';
 import { Home } from './public/home/home';
 import { Skeleton } from '../shared/skeletons/skeleton/skeleton';
-import { ɵInternalFormsSharedModule, ReactiveFormsModule } from '@angular/forms';
+import { ReactiveFormsModule } from '@angular/forms';
 import { Order } from './public/order/order';
 import { CoreModule } from '../core/core-module';
 import { Wishlist } from './public/wishlist/wishlist';
+import { Profile } from './public/profile/profile';
+import { ProfileInfo } from './public/profile/components/profile-info/profile-info';
+import { EmailChange } from './public/profile/components/email-change/email-change';
+import { PasswordChange } from './public/profile/components/password-change/password-change';
+import { AddressBook } from './public/profile/components/address-book/address-book';
 
 @NgModule({
   declarations: [
@@ -46,17 +50,21 @@ import { Wishlist } from './public/wishlist/wishlist';
     Skeleton,
     Home,
     ProductDetails,
-    Category,
+    CategoryDetails,
     NotFound,
     Contact,
     MainLayout,
     About,
     Order,
     Wishlist,
+    Profile,
+    ProfileInfo,
+    EmailChange,
+    PasswordChange,
+    AddressBook,
   ],
   imports: [
     CommonModule,
-    FormField,
     LucideAngularModule.pick({
       ShoppingCart,
       Heart,
@@ -81,10 +89,9 @@ import { Wishlist } from './public/wishlist/wishlist';
     AppRoutingModule,
     SharedModule,
     DashboardModule,
-    ɵInternalFormsSharedModule,
     ReactiveFormsModule,
     CoreModule,
   ],
-  exports: [Home, Cart, ProductDetails, LucideAngularModule],
+  exports: [Home, Cart, ProductDetails],
 })
 export class FeaturesModule {}

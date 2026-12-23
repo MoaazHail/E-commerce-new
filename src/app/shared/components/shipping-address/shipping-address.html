@@ -1,0 +1,25 @@
+@if (rows().length) {
+  <ul class="list-unstyled mb-0 d-grid gap-2">
+    @for (row of rows(); track row.label) {
+      <li class="address-row d-flex align-items-start gap-3 p-3 rounded-3">
+        <span class="address-icon rounded-circle bg-success-subtle text-success d-flex align-items-center justify-content-center flex-shrink-0">
+          <lucide-icon [name]="row.icon" size="18" />
+        </span>
+        <div class="min-w-0">
+          <small class="d-block text-secondary text-uppercase fw-semibold address-label">
+            {{ row.label | t }}
+          </small>
+          @if (row.href) {
+            <a [href]="row.href" class="fw-semibold text-dark text-decoration-none" dir="ltr">
+              {{ row.value }}
+            </a>
+          } @else {
+            <span class="fw-semibold text-break">{{ row.value || ('address.notProvided' | t) }}</span>
+          }
+        </div>
+      </li>
+    }
+  </ul>
+} @else {
+  <p class="text-center text-secondary mb-0">{{ 'address.noAddress' | t }}</p>
+}

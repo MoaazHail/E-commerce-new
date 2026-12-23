@@ -1,0 +1,42 @@
+@if (totalPages() > 1) {
+  <nav class="mt-4" [attr.aria-label]="'common.pagination' | t">
+    <ul class="pagination gap-2 align-items-center justify-content-center mb-0">
+      <li class="page-item" [class.disabled]="currentPage() === 1">
+        <button
+          type="button"
+          class="page-link rounded-2 d-flex align-items-center justify-content-center"
+          style="width: 40px; height: 40px"
+          [attr.aria-label]="'common.previous' | t"
+          (click)="go(currentPage() - 1)"
+        >
+          <lucide-icon name="chevrons-left" size="16" class="flip-rtl" />
+        </button>
+      </li>
+
+      @for (page of pages(); track page) {
+        <li class="page-item" [class.active]="currentPage() === page">
+          <button
+            type="button"
+            class="page-link rounded-2"
+            style="width: 40px; height: 40px"
+            (click)="go(page)"
+          >
+            {{ page }}
+          </button>
+        </li>
+      }
+
+      <li class="page-item" [class.disabled]="currentPage() === totalPages()">
+        <button
+          type="button"
+          class="page-link rounded-2 d-flex align-items-center justify-content-center"
+          style="width: 40px; height: 40px"
+          [attr.aria-label]="'common.next' | t"
+          (click)="go(currentPage() + 1)"
+        >
+          <lucide-icon name="chevrons-right" size="16" class="flip-rtl" />
+        </button>
+      </li>
+    </ul>
+  </nav>
+}

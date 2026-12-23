@@ -1,107 +1,80 @@
+@let s = settings.settings();
 <footer class="bg-black text-white pt-5 pb-4 mt-auto">
   <div class="container py-4">
     <div class="row g-4">
-      <div class="col-lg-3 col-md-6">
-        <h4 class="fw-bold mb-4">Exclusive</h4>
-        <h5 class="fs-6 fw-medium mb-3">Subscribe</h5>
-        <p class="small text-secondary mb-3">Get 10% off your first order</p>
+      <div class="col-lg-4 col-md-6">
+        <h4 class="fw-bold mb-4">{{ s.storeName }}</h4>
+        <h5 class="fs-6 fw-medium mb-3">{{ 'footer.subscribe' | t }}</h5>
+        <p class="small text-secondary mb-3">{{ 'footer.subscribeHint' | t }}</p>
         <div
           class="input-group mb-3 border border-white rounded-1 bg-transparent overflow-hidden"
-          style="max-width: 220px"
+          style="max-width: 240px"
         >
           <input
             type="email"
             class="form-control bg-transparent text-white border-0 py-2 small shadow-none"
-            placeholder="Enter your email"
+            [placeholder]="'footer.emailPlaceholder' | t"
           />
-          <button class="btn border-0 text-white px-2" type="button">
-            <lucide-angular name="send" size="18"></lucide-angular>
+          <button class="btn border-0 text-white px-2" type="button" [attr.aria-label]="'footer.subscribe' | t">
+            <lucide-icon name="send" size="18" class="flip-rtl" />
           </button>
         </div>
+
+        @if (s.social.facebook || s.social.instagram || s.social.twitter) {
+          <div class="d-flex gap-3 mt-3">
+            @if (s.social.facebook) {
+              <a [href]="s.social.facebook" target="_blank" rel="noopener" class="text-secondary hover-white" aria-label="Facebook">
+                <lucide-icon name="facebook" size="20" />
+              </a>
+            }
+            @if (s.social.instagram) {
+              <a [href]="s.social.instagram" target="_blank" rel="noopener" class="text-secondary hover-white" aria-label="Instagram">
+                <lucide-icon name="instagram" size="20" />
+              </a>
+            }
+            @if (s.social.twitter) {
+              <a [href]="s.social.twitter" target="_blank" rel="noopener" class="text-secondary hover-white" aria-label="Twitter">
+                <lucide-icon name="twitter" size="20" />
+              </a>
+            }
+          </div>
+        }
       </div>
 
       <div class="col-lg-3 col-md-6">
-        <h5 class="fs-5 fw-bold mb-4">Support</h5>
+        <h5 class="fs-5 fw-bold mb-4">{{ 'footer.support' | t }}</h5>
         <ul class="list-unstyled small d-grid gap-3 text-secondary">
-          <li>
-            111 Bijoy sarani, Dhaka,<br />
-            DH 1515, Bangladesh.
-          </li>
-          <li>exclusive&#64;gmail.com</li>
-          <li>+88015-88888-9999</li>
+          <li>{{ settings.localized(s.contact.address) }}</li>
+          <li><a [href]="'mailto:' + s.contact.email" class="text-secondary text-decoration-none hover-white">{{ s.contact.email }}</a></li>
+          <li dir="ltr" class="text-start"><a [href]="'tel:' + s.contact.phone" class="text-secondary text-decoration-none hover-white">{{ s.contact.phone }}</a></li>
         </ul>
       </div>
 
       <div class="col-lg-2 col-md-6">
-        <h5 class="fs-5 fw-bold mb-4">Account</h5>
+        <h5 class="fs-5 fw-bold mb-4">{{ 'footer.account' | t }}</h5>
         <ul class="list-unstyled small d-grid gap-3">
-          <li>
-            <a routerLink="/profile" class="text-secondary text-decoration-none hover-white"
-              >My Account</a
-            >
-          </li>
-          <li>
-            <a routerLink="/auth/login" class="text-secondary text-decoration-none hover-white"
-              >Login / Register</a
-            >
-          </li>
-          <li>
-            <a routerLink="/cart" class="text-secondary text-decoration-none hover-white">Cart</a>
-          </li>
-          <li>
-            <a routerLink="/wishlist" class="text-secondary text-decoration-none hover-white"
-              >Wishlist</a
-            >
-          </li>
-          <li>
-            <a routerLink="/" class="text-secondary text-decoration-none hover-white">Shop</a>
-          </li>
+          <li><a routerLink="/profile" class="text-secondary text-decoration-none hover-white">{{ 'nav.myProfile' | t }}</a></li>
+          <li><a routerLink="/orders" class="text-secondary text-decoration-none hover-white">{{ 'nav.myOrders' | t }}</a></li>
+          <li><a routerLink="/auth/login" class="text-secondary text-decoration-none hover-white">{{ 'footer.loginRegister' | t }}</a></li>
+          <li><a routerLink="/cart" class="text-secondary text-decoration-none hover-white">{{ 'nav.cart' | t }}</a></li>
+          <li><a routerLink="/wishlist" class="text-secondary text-decoration-none hover-white">{{ 'nav.wishlist' | t }}</a></li>
+          <li><a routerLink="/" class="text-secondary text-decoration-none hover-white">{{ 'footer.shop' | t }}</a></li>
         </ul>
       </div>
 
-      <div class="col-lg-2 col-md-6">
-        <h5 class="fs-5 fw-bold mb-4">Quick Link</h5>
+      <div class="col-lg-3 col-md-6">
+        <h5 class="fs-5 fw-bold mb-4">{{ 'footer.quickLinks' | t }}</h5>
         <ul class="list-unstyled small d-grid gap-3">
-          <li>
-            <a routerLink="/privacy" class="text-secondary text-decoration-none hover-white"
-              >Privacy Policy</a
-            >
-          </li>
-          <li>
-            <a routerLink="/terms" class="text-secondary text-decoration-none hover-white"
-              >Terms Of Use</a
-            >
-          </li>
-          <li>
-            <a routerLink="/faq" class="text-secondary text-decoration-none hover-white">FAQ</a>
-          </li>
-          <li>
-            <a routerLink="/contact" class="text-secondary text-decoration-none hover-white"
-              >Contact</a
-            >
-          </li>
+          <li><a routerLink="/about" class="text-secondary text-decoration-none hover-white">{{ 'nav.about' | t }}</a></li>
+          <li><a routerLink="/contact" class="text-secondary text-decoration-none hover-white">{{ 'nav.contact' | t }}</a></li>
         </ul>
-      </div>
-
-      <div class="col-lg-2 col-md-6">
-        <h5 class="fs-5 fw-bold mb-4">Download App</h5>
-        <p class="x-small text-secondary mb-3" style="font-size: 12px">
-          Save $3 with App New User Only
-        </p>
-        <!-- <div class="d-flex gap-2 mb-4">
-          <div class="bg-white p-1" style="width: 80px; height: 80px">
-            <img src="assets/qr-code.png" class="img-fluid" alt="QR" />
-          </div>
-          <div class="d-grid gap-1">
-            <img src="assets/playstore.png" height="38" alt="Google Play" />
-            <img src="assets/appstore.png" height="38" alt="App Store" />
-          </div>
-        </div> -->
       </div>
     </div>
   </div>
 
   <div class="border-top border-secondary mt-5 pt-4 text-center">
-    <p class="small text-white m-0">&copy; Copyright Rimel 2022. All right reserved</p>
+    <p class="small text-white m-0">
+      &copy; {{ year }} {{ s.storeName }}. {{ 'footer.rights' | t }}
+    </p>
   </div>
 </footer>

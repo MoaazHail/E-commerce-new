@@ -1,103 +1,107 @@
 <header class="bg-white shadow-sm p-3 mb-4">
-  <div class="d-flex justify-content-between aligh-item-center">
-    <h1>Products</h1>
-    <button class="btn btn-md btn-dark" (click)="onAdd.set(!onAdd())">
-      <lucide-icon name="plus" /> Add Product
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <h1 class="h3 mb-0">{{ 'dashboard.products.title' | t }}</h1>
+    <button class="btn btn-dark d-flex align-items-center gap-2" (click)="openAdd()">
+      <lucide-icon name="plus" size="18" /> {{ 'dashboard.products.add' | t }}
     </button>
   </div>
-  <p class="text-gray">Manage your product inventory and pricing</p>
+  <p class="text-gray mb-0 mt-1">{{ 'dashboard.products.subtitle' | t }}</p>
 </header>
 
-<!-- Cards -->
-<div class="d-flex justify-content-center aligh-item-center gap-4">
-  <div
-    class="d-flex flex-column justify-content-center aligh-item-center gap-4 bg-white shadow-sm p-3 rounded-4 border m-4"
-    style="width: 200px"
-  >
-    <p class="mb-4 fs-4 fw-bold">Total Products</p>
-
-    <h2 class="text-center">{{ pagination()?.totalItems }}</h2>
+<div class="bg-white shadow-sm p-3 rounded-4 border m-4">
+  <!-- Toolbar -->
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+    <div class="toolbar-search">
+      <app-search-bar placeholder="dashboard.products.searchPlaceholder" [loading]="isLoading()" (searchChange)="onSearch($event)" />
+    </div>
+    <span class="badge text-bg-light border fs-6 fw-normal">
+      {{ 'dashboard.products.total' | t }}: <strong>{{ totalItems() }}</strong>
+    </span>
   </div>
-</div>
 
-<div
-  class="d-flex flex-column justify-content-center aligh-item-center gap-4 bg-white shadow-sm p-3 rounded-4 border m-4 overflow-scroll"
->
-  <table class="table table-hover">
-    <thead>
-      <tr>
-        <th scope="col">Product Name</th>
-        <th scope="col">Category</th>
-        <th scope="col">Price</th>
-        <th scope="col">Stock</th>
-        <th scope="col">Actions</th>
-      </tr>
-    </thead>
-    <tbody>
-      @for (product of products(); track product._id) {
-        <tr class="">
-          <th scope="row">{{ product.name }}</th>
-          <td>{{ product.category }}</td>
-          <td>$ {{ product.price }}</td>
-          <td>{{ product.stock }}</td>
-          <td class="position-relative">
-            <div
-              class="p-2 bg-light rounded-circle cursor-pointer text-center"
-              style="width: 35px; height: 35px"
-              (click)="toggleMenu(product._id, $event)"
-            >
-              <lucide-icon name="ellipsis" size="18" />
-            </div>
-
-            @if (activeMenuId() === product._id) {
-              <div
-                class="action-menu position-absolute shadow-lg border rounded-3 bg-white p-2 animate__animated animate__fadeIn"
-                style="z-index: 600 !important"
-              >
-                <button
-                  class="btn btn-sm btn-light w-100 text-start d-flex align-items-center gap-2 mb-1"
-                  (click)="onUpdate.set(true)"
-                >
-                  <lucide-icon name="pencil" size="14" class="text-primary" />
-                  Update
-                </button>
-                <button
-                  class="btn btn-sm btn-light w-100 text-start d-flex align-items-center gap-2 text-danger"
-                  (click)="onDelete.set(true)"
-                >
-                  <lucide-icon name="trash-2" size="14" />
-                  Delete
-                </button>
-              </div>
-            }
-          </td>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0" [class.opacity-50]="isLoading()">
+      <thead>
+        <tr>
+          <th scope="col">{{ 'dashboard.products.product' | t }}</th>
+          <th scope="col">{{ 'productForm.category' | t }}</th>
+          <th scope="col">{{ 'productForm.price' | t }}</th>
+          <th scope="col">{{ 'productForm.stock' | t }}</th>
+          <th scope="col" class="text-end">{{ 'common.actions' | t }}</th>
         </tr>
-      }
-    </tbody>
-  </table>
+      </thead>
+      <tbody>
+        @for (product of products(); track product._id) {
+          <tr>
+            <td>
+              <div class="d-flex align-items-center gap-2">
+                <img [src]="product.image | imageUrl" [alt]="product.name" class="table-thumb rounded" />
+                <span class="fw-semibold">{{ product.name }}</span>
+              </div>
+            </td>
+            <td>{{ product.category }}</td>
+            <td>{{ product.price | price }}</td>
+            <td>
+              <span class="badge" [class.text-bg-danger]="product.stock <= 0" [class.text-bg-light]="product.stock > 0">
+                {{ product.stock }}
+              </span>
+            </td>
+            <td class="text-end text-nowrap">
+              <button
+                type="button"
+                class="btn btn-sm btn-light me-1"
+                [title]="'common.edit' | t"
+                [attr.aria-label]="'common.edit' | t"
+                (click)="openEdit(product)"
+              >
+                <lucide-icon name="pencil" size="14" class="text-primary" />
+              </button>
+              <button
+                type="button"
+                class="btn btn-sm btn-light"
+                [title]="'common.delete' | t"
+                [attr.aria-label]="'common.delete' | t"
+                (click)="openDelete(product)"
+              >
+                <lucide-icon name="trash-2" size="14" class="text-danger" />
+              </button>
+            </td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="5" class="text-center text-secondary py-4">
+              {{ (searchTerm() ? 'search.noResults' : 'dashboard.products.empty') | t: { term: searchTerm() } }}
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+
+  <app-pagination [currentPage]="currentPage()" [totalPages]="totalPages()" (pageChange)="changePage($event)" />
 </div>
 
-@if (onUpdate()) {
+@let m = modal();
+@if (m.type === 'form') {
   <app-modal
-    modalType="update"
-    [id]="productId()"
-    page="dashboard/product"
-    (onConfirm)="triggerRefresh()"
-  />
+    [title]="m.product ? 'dashboard.products.editTitle' : 'dashboard.products.addTitle'"
+    icon="package"
+    size="lg"
+    [closeOnBackdrop]="false"
+    (closed)="closeModal()"
+  >
+    <app-product-form [product]="m.product" [categories]="categories()" (saved)="onSaved()" (cancelled)="closeModal()" />
+  </app-modal>
 }
-@if (onDelete()) {
-  <app-modal
-    modalType="delete"
-    [id]="productId()"
-    page="dashboard/product"
-    (onDelete)="triggerRefresh()"
-  />
-}
-@if (onAdd()) {
-  <app-modal
-    modalType="add"
-    [id]="productId()"
-    page="dashboard/product"
-    (onConfirm)="triggerRefresh()"
+@if (m.type === 'delete') {
+  <app-confirm-dialog
+    variant="danger"
+    title="dashboard.products.deleteTitle"
+    message="dashboard.products.deleteMessage"
+    [messageParams]="{ name: m.product.name }"
+    confirmText="common.delete"
+    [loading]="isDeleting()"
+    (confirmed)="confirmDelete(m.product)"
+    (cancelled)="closeModal()"
   />
 }

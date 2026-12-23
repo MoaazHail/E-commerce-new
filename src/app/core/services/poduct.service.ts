@@ -1,31 +1,31 @@
-import { HttpClient } from '@angular/common/http';
-import { inject, Injectable, signal } from '@angular/core';
-import { HEADER_API } from '../../lib/constants/api.constants';
+import { HttpClient, HttpParams } from '@angular/common/http';
+import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
-import { AuthService } from './auth.service';
 import { environment } from '../../../environments/environment.development';
+
+export interface ProductSearchParams {
+  keyword?: string | null;
+  page?: number;
+  limit?: number;
+  /** 'name' = search the product name only (dashboard), otherwise name + description */
+  field?: 'name' | 'all';
+}
 
 @Injectable({
   providedIn: 'root',
 })
 export class ProductService {
-  // Http Client
   private _http = inject(HttpClient);
-  private _authService = inject(AuthService);
   private _apiUrl = `${environment.apiUrl}/products`;
 
-  getProducts(): Observable<any> {
-    return this._http.get(this._apiUrl);
-  }
-
   // Get Product Using page , limit
-  getAllProducts(page: number, limit: number): Observable<any> {
-    return this._http.get(`${this._apiUrl}?limit=${limit}&page=${page}`); // ?page=3&limit=12
+  getAllProducts(page = 1, limit = 10): Observable<any> {
+    return this._http.get(this._apiUrl, { params: { page, limit } });
   }
 
-  // Get Product Using skip , limit
+  // Flash sales section of the home page
   getTodays(): Observable<any> {
-    return this._http.get(`${this._apiUrl}?page=3&limit=12`);
+    return this._http.get(this._apiUrl, { params: { page: 3, limit: 12 } });
   }
 
   // Get Product By ID
@@ -33,49 +33,23 @@ export class ProductService {
     return this._http.get(`${this._apiUrl}/${id}`);
   }
 
-  // searchProduct(search: string): Observable<any> {
-  //   return this._http.get(`${this._apiUrl}/search?q=${search}`);
-  // }
-
-  addProduct(form: any): Observable<any> {
-    return this._http.post(
-      `${this._apiUrl}`,
-      {
-        name: form.name,
-        description: form.name,
-        price: form.price,
-        category: form.category,
-        stock: form.stock,
-      },
-      { headers: { ...HEADER_API, Authorization: `Bearer ${this._authService.token()}` } },
-    );
+  /** FormData: name, description, category, price, stock + optional image (file) or imageUrl */
+  addProduct(form: FormData): Observable<any> {
+    return this._http.post(this._apiUrl, form);
   }
 
-  updateProduct(form: any, productId: string): Observable<any> {
-    return this._http.patch(
-      `${this._apiUrl}/${productId}`,
-      {
-        name: form.name,
-        description: form.description,
-        price: form.price,
-        category: form.category,
-        stock: form.stock,
-      },
-      { headers: { ...HEADER_API, Authorization: `Bearer ${this._authService.token()}` } },
-    );
+  updateProduct(form: FormData, productId: string): Observable<any> {
+    return this._http.patch(`${this._apiUrl}/${productId}`, form);
   }
 
   // Delete A Product
   deleteProduct(productId: string): Observable<any> {
-    return this._http.delete(`${this._apiUrl}/${productId}`, {
-      headers: { ...HEADER_API, Authorization: `Bearer ${this._authService.token()}` },
-    });
+    return this._http.delete(`${this._apiUrl}/${productId}`);
   }
 
-  // Search By Product Name
-  searchProduct(keyword: string | null, page?: number, limit?: number): Observable<any> {
-    return this._http.get(`${this._apiUrl}/search?keyword=${keyword}&page=${page}&limit=${limit}`, {
-      headers: { ...HEADER_API, Authorization: `Bearer ${this._authService.token()}` },
-    });
+  searchProduct({ keyword, page = 1, limit = 10, field = 'all' }: ProductSearchParams): Observable<any> {
+    let params = new HttpParams().set('page', page).set('limit', limit).set('field', field);
+    if (keyword?.trim()) params = params.set('keyword', keyword.trim());
+    return this._http.get(`${this._apiUrl}/search`, { params });
   }
 }

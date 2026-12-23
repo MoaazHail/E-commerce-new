@@ -1,4 +1,4 @@
 export const environment = {
   production: true,
-  apiUrl: 'https://dummyjson.com', // API That Deployment
+  apiUrl: 'https://e-commerce-backend-ryip.onrender.com/api/v1', // API That Deployment
 };

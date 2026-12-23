@@ -1,9 +1,25 @@
 import { inject, Injectable } from '@angular/core';
-import { HEADER_API } from '../../lib/constants/api.constants';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { AuthService } from './auth.service';
 import { environment } from '../../../environments/environment.development';
+import { ShippingAddress } from '../../lib/types/order';
+
+export type OrderStatusFilter = 'all' | 'processing' | 'completed' | 'delivered';
+
+export interface OrderQuery {
+  page?: number;
+  limit?: number;
+  status?: OrderStatusFilter;
+  /** (part of) the order id */
+  search?: string;
+}
+
+const toParams = ({ page = 1, limit = 10, status, search }: OrderQuery) => {
+  let params = new HttpParams().set('page', page).set('limit', limit);
+  if (status && status !== 'all') params = params.set('status', status);
+  if (search?.trim()) params = params.set('search', search.trim());
+  return params;
+};
 
 @Injectable({
   providedIn: 'root',
@@ -11,50 +27,26 @@ import { environment } from '../../../environments/environment.development';
 export class OrderService {
   private readonly _api = `${environment.apiUrl}/order`;
   private _http = inject(HttpClient);
-  private _authService = inject(AuthService);
 
-  // Create Order
-  createCashOrder(shippingAddress: any): Observable<any> {
-    return this._http.post(
-      `${this._api}`,
-      {
-        shippingAddress: {
-          city: shippingAddress.city,
-          details: shippingAddress.details,
-          phone: shippingAddress.phone,
-          postalCode: shippingAddress.postalCode,
-        },
-      },
-      { headers: { ...HEADER_API, Authorization: `Bearer ${this._authService.token()}` } },
-    );
+  // Create an order from the (already synced) server cart
+  createCashOrder(shippingAddress: ShippingAddress): Observable<any> {
+    const { city, details, phone, postalCode } = shippingAddress;
+    return this._http.post(this._api, { shippingAddress: { city, details, phone, postalCode } });
   }
 
-  getMyOrders(): Observable<any> {
-    return this._http.get(this._api, {
-      headers: { ...HEADER_API, Authorization: `Bearer ${this._authService.token()}` },
-    });
+  getMyOrders(query: OrderQuery = {}): Observable<any> {
+    return this._http.get(this._api, { params: toParams(query) });
   }
 
-  getAllOrder(): Observable<any> {
-    return this._http.get(`${this._api}/all`, {
-      headers: { ...HEADER_API, Authorization: `Bearer ${this._authService.token()}` },
-    });
+  getAllOrders(query: OrderQuery = {}): Observable<any> {
+    return this._http.get(`${this._api}/all`, { params: toParams(query) });
   }
 
-  updateOrder(orderId: string, status: any): Observable<any> {
-    return this._http.patch(
-      `${this._api}/${orderId}`,
-      {
-        isDelivered: status.isDelivered,
-        isPaid: status.isPaid,
-      },
-      { headers: { ...HEADER_API, Authorization: `Bearer ${this._authService.token()}` } },
-    );
+  updateOrder(orderId: string, status: { isDelivered: boolean; isPaid: boolean }): Observable<any> {
+    return this._http.patch(`${this._api}/${orderId}`, status);
   }
 
   deleteOrder(orderId: string): Observable<any> {
-    return this._http.delete(`${this._api}/${orderId}`, {
-      headers: { ...HEADER_API, Authorization: `Bearer ${this._authService.token()}` },
-    });
+    return this._http.delete(`${this._api}/${orderId}`);
   }
 }

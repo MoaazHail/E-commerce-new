@@ -1,34 +1,99 @@
-<section class="my-3">
-  <!-- Top Section -->
-  <div class="col-md-12 col-lg-3"></div>
+@if (isLoading() && !product()) {
+  <section class="my-5">
+    <app-skeleton />
+    <app-skeleton />
+  </section>
+} @else if (notFound()) {
+  <section class="text-center my-5 py-5">
+    <h2 class="fw-bold">{{ 'product.notFound' | t }}</h2>
+    <a routerLink="/" class="btn btn-success mt-3">{{ 'common.backHome' | t }}</a>
+  </section>
+} @else if (product(); as p) {
+  <section class="my-4">
+    <nav aria-label="breadcrumb" class="mb-4">
+      <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a routerLink="/" class="text-success">{{ 'nav.home' | t }}</a></li>
+        <li class="breadcrumb-item">{{ p.category }}</li>
+        <li class="breadcrumb-item text-secondary text-truncate" aria-current="page">{{ p.name }}</li>
+      </ol>
+    </nav>
 
-  <!-- Bottom Section -->
-  <div class="col-md-12 col-lg-9">
-    <div>
-      <img [src]="product()?.image" [alt]="product()?.name" />
-    </div>
-    <div class="d-flex flex-column my-4">
-      <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
-        <h1 class="display-6 fw-semibold text-success mb-0">{{ product()?.name }}</h1>
-        <span class="fs-4 fw-bold text-dark">$ {{ product()?.price }}</span>
+    <div class="row g-5">
+      <!-- Image -->
+      <div class="col-md-6">
+        <div class="bg-light rounded-4 p-4 d-flex align-items-center justify-content-center details-image">
+          <img [src]="p.image | imageUrl" [alt]="p.name" class="img-fluid" />
+        </div>
       </div>
 
-      <div class="mb-3">
-        <h2 class="h5 text-decoration-underline text-secondary">{{ product()?.category }}</h2>
+      <!-- Info -->
+      <div class="col-md-6 d-flex flex-column gap-3">
+        <span class="badge bg-success-subtle text-success align-self-start px-3 py-2">{{ p.category }}</span>
+        <h1 class="display-6 fw-semibold mb-0">{{ p.name }}</h1>
+        <span class="fs-3 fw-bold text-success">{{ p.price | price }}</span>
 
-        <h3 class="h6 fw-semibold text-muted">{{ product()?.category }}</h3>
+        @if (stock() > 0) {
+          <span class="text-success small fw-semibold">{{ 'product.inStock' | t: { count: stock() } }}</span>
+        } @else {
+          <span class="text-danger small fw-semibold">{{ 'product.outOfStock' | t }}</span>
+        }
 
-        <p class="mt-2 text-dark">{{ product()?.description }}</p>
+        <p class="text-secondary mb-0">{{ p.description }}</p>
+        <hr />
+
+        <div class="d-flex flex-wrap align-items-center gap-3">
+          <!-- Quantity -->
+          <div class="input-group quantity-group">
+            <button
+              type="button"
+              class="btn btn-outline-secondary"
+              [disabled]="quantity() <= 1"
+              [attr.aria-label]="'cart.decrease' | t"
+              (click)="changeQuantity(-1)"
+            >
+              <lucide-icon name="minus" size="16" />
+            </button>
+            <span class="form-control text-center fw-semibold">{{ quantity() }}</span>
+            <button
+              type="button"
+              class="btn btn-outline-secondary"
+              [disabled]="quantity() >= available()"
+              [attr.aria-label]="'cart.increase' | t"
+              (click)="changeQuantity(1)"
+            >
+              <lucide-icon name="plus" size="16" />
+            </button>
+          </div>
+
+          <button
+            type="button"
+            class="btn btn-success px-4 fw-bold d-flex align-items-center gap-2"
+            [disabled]="available() === 0"
+            (click)="addToCart()"
+          >
+            <lucide-icon name="shopping-cart" size="18" />
+            {{ 'product.addToCart' | t }}
+          </button>
+
+          <button
+            type="button"
+            class="btn btn-outline-danger d-flex align-items-center"
+            [class.is-filled]="inWishlist()"
+            [attr.aria-label]="(inWishlist() ? 'wishlist.remove' : 'wishlist.add') | t"
+            [title]="(inWishlist() ? 'wishlist.remove' : 'wishlist.add') | t"
+            (click)="wishlist.toggle(p)"
+          >
+            <lucide-icon name="heart" size="18" />
+          </button>
+        </div>
+
+        @if (inCart() > 0) {
+          <small class="text-secondary">
+            {{ 'product.alreadyInCart' | t: { count: inCart() } }}
+            <a routerLink="/cart" class="text-success fw-semibold">{{ 'product.goToCart' | t }}</a>
+          </small>
+        }
       </div>
     </div>
-
-    <div class="d-flex gap-3">
-      <button
-        class="btn btn-success px-4 text-uppercase fw-bold d-flex align-items-center gap-2 transition-all"
-        (click)="addToCart()"
-      >
-        add to card
-      </button>
-    </div>
-  </div>
-</section>
+  </section>
+}

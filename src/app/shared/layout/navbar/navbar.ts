@@ -1,21 +1,13 @@
-import {
-  ChangeDetectorRef,
-  Component,
-  computed,
-  effect,
-  inject,
-  OnChanges,
-  OnInit,
-  signal,
-} from '@angular/core';
+import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Router } from '@angular/router';
+import { catchError, finalize, of, Subject, switchMap } from 'rxjs';
 import { AuthService } from '../../../core/services/auth.service';
 import { CartService } from '../../../core/services/cart.service';
-import { Router } from '@angular/router';
 import { CallbackService } from '../../../core/services/callback.service';
 import { ProductService } from '../../../core/services/poduct.service';
+import { SettingsService } from '../../../core/services/settings.service';
 import { Product } from '../../../lib/types/product';
-import { debounceTime, distinctUntilChanged } from 'rxjs';
-import { FormControl } from '@angular/forms';
 
 @Component({
   selector: 'app-navbar',
@@ -23,56 +15,54 @@ import { FormControl } from '@angular/forms';
   templateUrl: './navbar.html',
   styleUrl: './navbar.css',
 })
-export class Navbar implements OnInit {
+export class Navbar {
   private _router = inject(Router);
-  protected authService = inject(AuthService);
-  public callbackService = inject(CallbackService);
   private _productService = inject(ProductService);
-  private _cartService = inject(CartService);
+  protected authService = inject(AuthService);
+  protected cartService = inject(CartService);
+  protected settings = inject(SettingsService);
+  public callbackService = inject(CallbackService);
 
-  isAuth = signal(false);
-  cartCount = signal(0);
-  search = signal<string | null>(null);
-  searchControl = new FormControl('');
+  // Search state
+  searchTerm = signal('');
   searchResults = signal<Product[]>([]);
-  clicked = signal<boolean>(false);
+  isSearching = signal(false);
+  isDropdownOpen = signal(false);
 
-  ngOnInit(): void {
-    this.searchControl.valueChanges
-      .pipe(debounceTime(200), distinctUntilChanged())
-      .subscribe((value) => {
-        console.log('Search Value:', value);
-        this.search.set(value);
-        if (this.search()) {
-          this.searchProduct();
-        }
-      });
-  }
+  private _search$ = new Subject<string>();
 
   constructor() {
-    effect(() => {
-      this.isAuth.set(this.authService.isAuthenticated());
-      this.cartCount.set(this._cartService.productsCart());
-      this.search();
-    });
+    // switchMap cancels the previous request, so results never arrive out of order
+    this._search$
+      .pipe(
+        switchMap((term) => {
+          if (!term) return of(null);
+          this.isSearching.set(true);
+          return this._productService.searchProduct({ keyword: term, limit: 8 }).pipe(
+            catchError(() => of(null)),
+            finalize(() => this.isSearching.set(false)),
+          );
+        }),
+        takeUntilDestroyed(inject(DestroyRef)),
+      )
+      .subscribe((payload) => this.searchResults.set(payload?.data?.products ?? []));
   }
 
-  searchProduct() {
-    console.log('search is run');
+  onSearch(term: string) {
+    this.searchTerm.set(term);
+    this.isDropdownOpen.set(!!term);
+    if (!term) this.searchResults.set([]);
+    this._search$.next(term);
+  }
 
-    this._productService.searchProduct(this.search(), 1, 30).subscribe({
-      next: (payload) => {
-        console.log(payload);
-        this.searchResults.set(payload.data.products);
-      },
-      error: (err) => {
-        console.log(err);
-      },
-    });
+  /** Enter key: open the first result */
+  openFirstResult() {
+    const first = this.searchResults()[0];
+    if (first) this.productDetails(first._id);
   }
 
   productDetails(id: string) {
-    this._router.navigate(['products', id]);
-    this.searchResults.set([]);
+    this.isDropdownOpen.set(false);
+    this._router.navigate(['/products', id]);
   }
 }

@@ -2,7 +2,7 @@ import { Component, inject, OnInit, signal } from '@angular/core';
 import { FormControl, FormGroup, Validators } from '@angular/forms';
 import { AuthService } from '../../services/auth.service';
 import { finalize } from 'rxjs';
-import { ToastrService } from 'ngx-toastr';
+import { NotifyService } from '../../services/notify.service';
 import { ActivatedRoute } from '@angular/router';
 import { passwordMatchValidator } from '../../../lib/validations/validator';
 
@@ -15,7 +15,7 @@ import { passwordMatchValidator } from '../../../lib/validations/validator';
 export class Register {
   // Injectable
   private _authServer = inject(AuthService);
-  private _toaster = inject(ToastrService);
+  private _toaster = inject(NotifyService);
   private _route = inject(ActivatedRoute);
 
   // Signals
@@ -41,7 +41,10 @@ export class Register {
   );
 
   onSubmit() {
-    // Loading
+    if (this.registerForm.invalid) {
+      this.registerForm.markAllAsTouched();
+      return;
+    }
     this.isLoading.set(true);
 
     // Register Value
@@ -54,27 +57,22 @@ export class Register {
       password: this.registerForm.get('password')?.value,
       email: this.registerForm.get('email')?.value,
     };
-    console.log(values);
-
-    if (this.registerForm.invalid) return;
 
     this._authServer
       .register(values)
       .pipe(finalize(() => this.isLoading.set(false)))
       .subscribe({
         next: (payload) => {
-          console.log(payload);
           this._authServer.handleLoginSuccess(
             payload.token,
-            payload.user,
+            payload.user ?? payload.data?.user,
             this._route.snapshot.queryParamMap.get('callback'),
           );
-          this._toaster.success(`Register successfully!`, 'Success');
+          this._toaster.success('auth.register.success');
         },
         error: (err) => {
-          console.log(err);
           this.apiError.set(err?.error?.message);
-          this._toaster.error(`An error occurred!`, 'Error');
+          this._toaster.apiError(err);
         },
       });
   }
